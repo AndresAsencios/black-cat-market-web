@@ -1,5 +1,5 @@
 import { photos, showImageDetailForm } from '../product-images.js';
-import { selectPhoto, summarizeCart } from '../storefront.js';
+import { displayPrice, selectPhoto, summarizeCart } from '../storefront.js';
 import { templateBuilder, notify } from '../template-builder.js';
 import { userService } from './user-service.js';
 
@@ -63,11 +63,14 @@ class ShoppingCartService {
         const items = this.cart.items.map(({ product, quantity }) => ({
             ...product,
             quantity,
+            displayPrice: displayPrice(product.price),
             imageUrl: selectPhoto(manifest, product.imageUrl),
         }));
         if (await templateBuilder.build('cart', { items, total: this.cart.total }, 'main', current)) {
             document.querySelectorAll('.cart-item img').forEach(image => {
-                image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
+                image
+                    .closest('button')
+                    .addEventListener('click', () => showImageDetailForm(image.alt, image.src));
             });
         }
     }

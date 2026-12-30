@@ -1,20 +1,18 @@
-<div class="filter-box">&nbsp;</div>
-<div id="content" class="content-form">
-  <div class="cart-header">
-    <h1>Cart</h1>
-    <button class="btn btn-danger" data-action="clearCart" {{^items}}disabled{{/items}}>Clear</button>
-  </div>
-  {{#items}}
-  <div class="cart-item">
-    <div><h4>{{name}}</h4></div>
-    <div class="photo">
-      <img src="./images/products/{{imageUrl}}" alt="{{name}}">
-      <h4 class="price">${{price}}</h4>
+<section id="content" class="panel">
+    <div class="section-head">
+        <h1>Cart</h1>
+        <button class="control" data-action="clearCart" {{^items}}disabled{{/items}}>Clear</button>
     </div>
-    <div>{{description}}</div>
-    <div>Quantity: {{quantity}}</div>
-  </div>
-  {{/items}}
-  {{^items}}<p>Your cart is empty.</p>{{/items}}
-  <div class="cart-total">Total: ${{total}}</div>
-</div>
+    {{#items}}
+    <article class="cart-item">
+        <button class="photo" aria-label="View image of {{name}}"><img src="{{imageUrl}}" alt="{{name}}"></button>
+        <div><h2>{{name}}</h2><p>{{description}}</p><span>Quantity: {{quantity}}</span></div>
+        <span class="price">{{displayPrice}}</span>
+    </article>
+    {{/items}}
+    {{^items}}<div class="state"><img src="/images/illustrations/empty-cart.png" alt=""><p>Your cart is empty.</p></div>{{/items}}
+    <div class="section-head cart-footer">
+        <a href="#market" data-action="shop" class="text-action">Continue shopping</a>
+        <strong class="cart-total">Total: ${{total}}</strong>
+    </div>
+</section>

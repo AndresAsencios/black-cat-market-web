@@ -7,5 +7,5 @@ export const photos = axios
     .catch(() => new Set());
 
 export function showImageDetailForm(name, imageUrl) {
-    templateBuilder.build('image-detail', { name, imageUrl }, 'login');
+    templateBuilder.openDialog('image-detail', { name, imageUrl });
 }

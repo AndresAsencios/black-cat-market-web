@@ -36,9 +36,9 @@ test('whole dollar steps include the highest fractional price', () => {
 
 test('uses only known product photos', () => {
     const photos = new Set(['juice.jpg']);
-    expect(selectPhoto(photos, 'juice.jpg')).toBe('juice.jpg');
+    expect(selectPhoto(photos, 'juice.jpg')).toBe('/images/products/juice.jpg');
     for (const name of ['smartphone.jpg', '../juice.jpg', null, undefined]) {
-        expect(selectPhoto(photos, name)).toBe('no-image.jpg');
+        expect(selectPhoto(photos, name)).toBe('/images/brand/product-placeholder.svg');
     }
 });
 

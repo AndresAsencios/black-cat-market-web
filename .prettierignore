@@ -8,6 +8,5 @@ package-lock.json
 .env*
 public/images
 **/lib/
-# Mustache section attributes are not HTML. Preserve starter markup and CSS.
+# Mustache section attributes are not HTML.
 public/templates
-css/main.css

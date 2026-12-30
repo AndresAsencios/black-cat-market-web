@@ -1,19 +1,26 @@
 {{#products}}
-<div class="product">
-    <div>
-        <h4>{{name}}</h4>
-        <div class="photo">
-            <img src="./images/products/{{imageUrl}}" alt="{{name}}">
-          <h4 class="price">${{price}}</h4>
+<article class="product">
+    <button class="photo" aria-label="View image of {{name}}">
+        <img src="{{imageUrl}}" alt="{{name}}" loading="lazy">
+    </button>
+    <div class="product-copy">
+        <h3>{{name}}</h3>
+        <p>{{description}}</p>
+        <div class="buy">
+            <span class="price">{{displayPrice}}</span>
+            {{#unavailable}}<span>Unavailable</span>{{/unavailable}}
+            {{^unavailable}}
+            <div class="add-button" hidden><button aria-label="Add {{name}} to cart">Add to Cart</button></div>
+            <button class="guest-add" data-action="showLoginForm" aria-label="Login to add {{name}} to cart" title="Login to add to cart" hidden>+</button>
+            {{/unavailable}}
         </div>
-        <div>
-            <p>{{description}}</p>
-        </div>
-
     </div>
-    <div class="add-button">
-        <button class="btn btn-success">Add to Cart</button>
-    </div>
+</article>
+{{/products}}
+{{^products}}
+<div class="state">
+    <img src="/images/illustrations/no-results.png" alt="">
+    <p>No products match these filters.</p>
+    <button class="text-action" data-action="resetFilters">Reset filters</button>
 </div>
 {{/products}}
-{{^products}}<p>No products match these filters.</p>{{/products}}
