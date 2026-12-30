@@ -6,10 +6,15 @@ export function priceCeiling(products) {
 export function initializePriceRange(products) {
     const min = document.getElementById('min-price');
     const max = document.getElementById('max-price');
+    const type = document.getElementById('subcategory-select');
+    const types = new Set(products.map(product => product.subCategory).filter(Boolean));
+    [...types].sort().forEach(name => type.add(new Option(name, name)));
     min.max = max.max = String(priceCeiling(products));
     max.value = max.max;
     document.getElementById('max-price-display').textContent = max.value;
-    max.closest('.filter-box').inert = false;
+    document.querySelectorAll('.filter-box [inert]').forEach(element => {
+        element.inert = false;
+    });
 }
 
 export function validatePrices(min, max, changed) {
@@ -21,6 +26,16 @@ export function applyFilters(changed) {
     const min = document.getElementById('min-price');
     const max = document.getElementById('max-price');
     [min.value, max.value] = validatePrices(min.value, max.value, changed.id);
+    const category = document.getElementById('category-select').value;
+    document.querySelectorAll('[data-category]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.category === category));
+    });
+    const active =
+        category !== '0' ||
+        document.getElementById('subcategory-select').value ||
+        min.value !== min.min ||
+        max.value !== max.max;
+    document.getElementById('filters').classList.toggle('active', Boolean(active));
     document.getElementById('min-price-display').textContent = min.value;
     document.getElementById('max-price-display').textContent = max.value;
 }

@@ -19,7 +19,8 @@
     "check": "npm run lint && npm run format:check && npm test && npm run test:e2e"
   },
   "dependencies": {
-    "@fontsource/roboto": "^5.2.0",
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/playfair-display": "^6.0.2",
     "@fortawesome/fontawesome-free": "^6.7.2",
     "axios": "^1.23.0",
     "bootswatch": "^5.3.8",

@@ -4,6 +4,13 @@ import Mustache from 'mustache';
 class TemplateBuilder {
     revisions = {};
 
+    async openDialog(name, data = {}) {
+        if (!(await this.build(name, data, 'login'))) return;
+        const dialog = document.querySelector('#login dialog');
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
+    }
+
     clear(target) {
         this.revisions[target] = (this.revisions[target] || 0) + 1;
         document.getElementById(target).replaceChildren();

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page, store }) => {
     await expect(page.locator('#category-select option')).toHaveCount(3);
 });
 
-test('renders escaped product data, Sandstone fonts and real images', async ({ page, store }) => {
+test('renders escaped product data, local brand fonts and real images', async ({ page, store }) => {
     await expect(page).toHaveTitle('Black Cat Market');
     await expect(page.locator('.product p').first()).toHaveText(juice.description);
     await expect(page.locator('.product b')).toHaveCount(0);
@@ -15,7 +15,12 @@ test('renders escaped product data, Sandstone fonts and real images', async ({ p
     await expect(page.getByAltText('Juice')).toHaveJSProperty('complete', true);
     await expect(page.getByAltText('Juice')).toHaveAttribute('src', /juice.jpg$/);
     expect(
-        await page.evaluate(async () => (await document.fonts.load('400 16px Roboto')).length),
+        await page.evaluate(async () => (await document.fonts.load('400 16px "Inter Variable"')).length),
+    ).toBeGreaterThan(0);
+    expect(
+        await page.evaluate(
+            async () => (await document.fonts.load('italic 500 36px "Playfair Display Variable"')).length,
+        ),
     ).toBeGreaterThan(0);
     const name = 'Test " title="bad <b>{{name}}</b>';
     store.products = [{ ...juice, name }];
@@ -28,6 +33,7 @@ test('renders escaped product data, Sandstone fonts and real images', async ({ p
 
 test('filters by category, type and price and resets on Home', async ({ page }) => {
     await expect(page.locator('#max-price-display')).toHaveText('400');
+    await page.locator('#filters').click();
     await page.locator('#category-select').selectOption('2');
     await expect(page.locator('.product')).toHaveCount(1);
     await expect(page.getByAltText('Smartphone')).toBeVisible();
@@ -75,7 +81,7 @@ test('repeated additions, reload, totals and clear follow the server cart', asyn
     await expect(page.locator('#cart-items')).toHaveText('2');
     await page.reload();
     await expect(page.locator('#cart-items')).toHaveText('2');
-    await page.getByText('View Cart').click();
+    await page.getByRole('button', { name: /View Cart/ }).click();
     await expect(page.locator('.cart-item')).toContainText('Quantity: 2');
     await expect(page.locator('.cart-total')).toHaveText('Total: $6.50');
     await page.getByText('Clear').click();
@@ -89,7 +95,7 @@ test('Smartphone fallback decodes in catalog, detail and cart, including network
 }) => {
     const image = page.getByAltText('Smartphone', { exact: true });
     const decoded = async locator => {
-        await expect(locator).toHaveAttribute('src', /no-image\.jpg$/);
+        await expect(locator).toHaveAttribute('src', /\/images\/brand\/product-placeholder\.svg$/);
         await expect.poll(() => locator.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     };
     await decoded(image);
@@ -98,7 +104,7 @@ test('Smartphone fallback decodes in catalog, detail and cart, including network
     await page.locator('#product-image').click();
     await signIn(page);
     await page.locator('.add-button button').last().click();
-    await page.getByText('View Cart').click();
+    await page.getByRole('button', { name: /View Cart/ }).click();
     await decoded(page.locator('.cart-item img'));
     await image.click();
     await decoded(page.locator('#product-image'));
@@ -124,7 +130,7 @@ test('profile updates persist and private data is cleared between accounts', asy
     await page.getByText('logout').click();
     await expect(page.locator('#firstName')).toHaveCount(0);
     await signIn(page, 'beta');
-    await page.getByText('View Cart').click();
+    await page.getByRole('button', { name: /View Cart/ }).click();
     await expect(page.getByText('Your cart is empty.')).toBeVisible();
     await expect(page.locator('#cart-items')).toHaveText('0');
     await page.getByText('Profile', { exact: true }).click();
@@ -144,6 +150,7 @@ test('403 retains the account and protected 401 ends it', async ({ page, store }
 });
 
 test('older searches cannot replace newer results', async ({ page }) => {
+    await page.locator('#filters').click();
     const delayed = await delayResponse(page, /\/products\?cat=1$/, [juice]);
     await page.locator('#category-select').selectOption('1');
     await delayed.started;
@@ -176,7 +183,7 @@ test('old cart response cannot repopulate a different session', async ({ page })
     await delayed.started;
     await page.getByText('logout').click();
     await signIn(page, 'beta');
-    await page.getByText('View Cart').click();
+    await page.getByRole('button', { name: /View Cart/ }).click();
     await expect(page.getByText('Your cart is empty.')).toBeVisible();
     await delayed.release();
     await expect(page.locator('#cart-items')).toHaveText('0');

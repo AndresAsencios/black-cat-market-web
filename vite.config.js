@@ -15,7 +15,8 @@ export default defineConfig({
                     'axios/LICENSE',
                     'mustache/LICENSE',
                     'bootswatch/LICENSE',
-                    '@fontsource/roboto/LICENSE',
+                    '@fontsource-variable/inter/LICENSE',
+                    '@fontsource-variable/playfair-display/LICENSE',
                     '@fortawesome/fontawesome-free/LICENSE.txt',
                 ];
                 const notices = licenses.map(
@@ -36,7 +37,7 @@ export default defineConfig({
             enforce: 'pre',
             transform(css, id) {
                 if (!id.endsWith('/bootswatch/dist/sandstone/bootstrap.css')) return;
-                // Use the same Roboto weights from Fontsource without a Google Fonts request.
+                // Keep the theme's Google Fonts import out of the local font bundle.
                 return css.replace(/@import url\("https:\/\/fonts\.googleapis\.com\/[^"]+"\);/, '');
             },
         },

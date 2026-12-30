@@ -1,28 +1,15 @@
-<div id="login-form" class="modal">
-  <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" >Login</h5>
-        <button type="button" class="btn-close" data-action="hideModalForm" aria-label="Close">
-          <span aria-hidden="true"></span>
-        </button>
-      </div>
-      <div class="modal-body">
+<dialog id="login-form" aria-labelledby="login-title">
+    <form id="credentials">
+        <div class="section-head">
+            <h2 id="login-title">Login</h2>
+            <button type="button" class="close-button" data-action="hideModalForm" aria-label="Close">×</button>
+        </div>
         <p id="login-error" role="alert"></p>
-        <div class="form-floating mb-3">
-          <input type="text" class="form-control" id="username" placeholder="username">
-          <label for="username">Username</label>
+        <label>Username<input type="text" id="username" autocomplete="username" autofocus></label>
+        <label>Password<input type="password" id="password" autocomplete="current-password"></label>
+        <div class="dialog-actions">
+            <button type="button" class="control" data-action="hideModalForm">Cancel</button>
+            <button type="submit" class="btn-primary primary">Login</button>
         </div>
-        <div class="form-floating mb-3">
-          <input type="password" class="form-control" id="password" placeholder="password">
-          <label for="password">Password</label>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-action="hideModalForm">Cancel</button>
-        <button type="button" class="btn btn-primary" data-action="login">Login</button>
-      </div>
-    </div>
-  </div>
-
-</div>
+    </form>
+</dialog>
