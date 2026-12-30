@@ -1,15 +1,23 @@
-class UserService {
+import { api } from '../config.js';
+import { notify } from '../template-builder.js';
+
+export class UserService extends EventTarget {
     session = null;
     expiryTimer;
 
     // Only the server verifies the signature. Reject unreadable or expired sessions locally.
     readSession(user) {
-        if (typeof user?.username !== 'string' || !user.username.trim() ||
-            typeof user.token !== 'string' || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(user.token)) return null;
+        if (
+            typeof user?.username !== 'string' ||
+            !user.username.trim() ||
+            typeof user.token !== 'string' ||
+            !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(user.token)
+        )
+            return null;
         const payload = user.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        const {exp} = JSON.parse(atob(payload));
+        const { exp } = JSON.parse(atob(payload));
         if (!Number.isSafeInteger(exp) || exp * 1000 <= Date.now()) return null;
-        return {username: user.username, token: user.token, expires: exp * 1000};
+        return { username: user.username, token: user.token, expires: exp * 1000 };
     }
 
     loadUser() {
@@ -36,10 +44,13 @@ class UserService {
     scheduleExpiry() {
         clearTimeout(this.expiryTimer);
         const remaining = this.session.expires - Date.now();
-        this.expiryTimer = setTimeout(() => {
-            if (this.session?.expires <= Date.now()) this.logout(true);
-            else if (this.session) this.scheduleExpiry();
-        }, Math.min(remaining, 2147483647));
+        this.expiryTimer = setTimeout(
+            () => {
+                if (this.session?.expires <= Date.now()) this.logout(true);
+                else if (this.session) this.scheduleExpiry();
+            },
+            Math.min(remaining, 2147483647),
+        );
     }
 
     isLoggedIn() {
@@ -52,10 +63,14 @@ class UserService {
             if (session) this.logout(true);
             return;
         }
-        if (new URL(url, config.baseUrl).origin !== config.baseUrl) throw new Error('Invalid API origin');
+        if (new URL(url, api.defaults.baseURL).origin !== api.defaults.baseURL)
+            throw new Error('Invalid API origin');
         try {
             const response = await api.request({
-                method, url, data, headers: {Authorization: `Bearer ${session.token}`}
+                method,
+                url,
+                data,
+                headers: { Authorization: `Bearer ${session.token}` },
             });
             if (session === this.session) return response;
         } catch (error) {
@@ -66,15 +81,9 @@ class UserService {
         }
     }
 
-    async setHeaderLogin() {
-        const loggedin = this.isLoggedIn();
-        const user = {username: this.session?.username, loggedin, loggedout: !loggedin};
-        if (await templateBuilder.build('header', user, 'header-user')) cartService.updateCartDisplay();
-    }
-
     async register(username, password, confirmPassword) {
         try {
-            await api.post('/register', {username, password, confirmPassword, role: 'USER'});
+            await api.post('/register', { username, password, confirmPassword, role: 'USER' });
         } catch {
             notify('User registration failed.');
         }
@@ -87,9 +96,9 @@ class UserService {
         const message = document.getElementById('login-error');
         message.textContent = '';
         try {
-            const {data} = await api.post('/login', {username, password});
+            const { data } = await api.post('/login', { username, password });
             if (!button.isConnected) return;
-            const session = this.readSession({token: data.token, username: data.user.username});
+            const session = this.readSession({ token: data.token, username: data.user.username });
             if (!session) throw new Error('Invalid session');
             this.session = session;
             this.scheduleExpiry();
@@ -98,13 +107,12 @@ class UserService {
             } catch {
                 notify('Signed in for this page only. Browser storage is unavailable.');
             }
-            hideModalForm();
-            this.setHeaderLogin();
-            productService.enableButtons();
-            cartService.loadCart();
+            this.dispatchEvent(new Event('login'));
         } catch (error) {
-            message.textContent = error.response?.status === 401
-                ? 'Incorrect username or password.' : 'Could not sign in. Please try again.';
+            message.textContent =
+                error.response?.status === 401
+                    ? 'Incorrect username or password.'
+                    : 'Could not sign in. Please try again.';
         } finally {
             button.disabled = false;
         }
@@ -114,17 +122,9 @@ class UserService {
         clearTimeout(this.expiryTimer);
         this.session = null;
         this.removeStoredUser();
-        cartService.reset();
-        templateBuilder.clear('header-user');
-        this.setHeaderLogin();
-        loadHome();
+        this.dispatchEvent(new Event('logout'));
         if (expired) notify('Your session ended. Please sign in again.');
     }
 }
 
-const userService = new UserService();
-document.addEventListener('DOMContentLoaded', () => {
-    userService.loadUser();
-    userService.setHeaderLogin();
-    if (userService.isLoggedIn()) cartService.loadCart();
-});
+export const userService = new UserService();

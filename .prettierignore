@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+test-results
+playwright-report
+blob-report
+package-lock.json
+.env*
+public/images
+**/lib/
+# Mustache section attributes are not HTML. Preserve starter markup and CSS.
+public/templates
+css/main.css

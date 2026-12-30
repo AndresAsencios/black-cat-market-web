@@ -1,0 +1,26 @@
+{{#loggedin}}
+<div id="links">
+  <img src="/images/logo.svg" alt="grocerystore logo" />
+  <a href="#" data-action="loadHome">Home</a>
+  <a href="#" data-action="editProfile">Profile</a>
+  <a href="#" data-action="showCart">View Cart</a>
+</div>
+
+<div>
+  Welcome&nbsp;<span style="font-weight: bold">{{username}}</span
+  >&nbsp;|&nbsp;<a href="#" data-action="logout">logout</a>
+  <div class="cart" data-action="showCart">
+    <i class="fa-solid fa-cart-shopping"></i>
+    <div id="cart-items">0</div>
+  </div>
+</div>
+{{/loggedin}} {{#loggedout}}
+<div id="links">
+  <img src="/images/logo.svg" alt="grocerystore logo" />
+  <a href="#" data-action="loadHome">Home</a>
+</div>
+
+<div>
+  <a href="#" data-action="showLoginForm">login</a>
+</div>
+{{/loggedout}}

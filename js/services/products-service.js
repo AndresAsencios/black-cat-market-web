@@ -1,8 +1,12 @@
-class ProductService {
-    photos = axios.get('./images/products/photos.json', {timeout: 5000})
-        .then(({data}) => new Set(data.filter(name => /^[\w-]+\.jpg$/i.test(name))))
-        .catch(() => new Set());
+import { api } from '../config.js';
+import { initializePriceRange, productQuery } from '../filter.js';
+import { photos, showImageDetailForm } from '../product-images.js';
+import { selectPhoto } from '../storefront.js';
+import { templateBuilder } from '../template-builder.js';
+import { cartService } from './shoppingcart-service.js';
+import { userService } from './user-service.js';
 
+class ProductService {
     revision = 0;
 
     async search(initialLoad = false) {
@@ -12,16 +16,17 @@ class ProductService {
         content.textContent = 'Loading products...';
         try {
             const query = initialLoad ? '' : productQuery();
-            const [{data}, photos] = await Promise.all([
-                api.get('/products' + (query ? '?' + query : '')), this.photos
+            const [{ data }, manifest] = await Promise.all([
+                api.get('/products' + (query ? '?' + query : '')),
+                photos,
             ]);
             if (!current()) return;
             if (initialLoad) initializePriceRange(data);
             const products = data.map(product => ({
                 ...product,
-                imageUrl: photos.has(product.imageUrl) ? product.imageUrl : 'no-image.jpg'
+                imageUrl: selectPhoto(manifest, product.imageUrl),
             }));
-            if (!await templateBuilder.build('product', {products}, 'content', current)) {
+            if (!(await templateBuilder.build('product', { products }, 'content', current))) {
                 if (current()) content.textContent = 'Products unavailable.';
                 return;
             }
@@ -29,7 +34,9 @@ class ProductService {
                 const product = products[index];
                 const image = card.querySelector('img');
                 image.addEventListener('click', () => showImageDetailForm(product.name, image.src));
-                card.querySelector('button').addEventListener('click', () => cartService.addToCart(product.productId));
+                card.querySelector('button').addEventListener('click', () =>
+                    cartService.addToCart(product.productId),
+                );
             });
             this.enableButtons();
         } catch {
@@ -44,4 +51,4 @@ class ProductService {
     }
 }
 
-const productService = new ProductService();
+export const productService = new ProductService();

@@ -1,3 +1,6 @@
+import { notify, templateBuilder } from '../template-builder.js';
+import { userService } from './user-service.js';
+
 class ProfileService {
     async loadProfile(current) {
         try {
@@ -23,4 +26,4 @@ class ProfileService {
     }
 }
 
-const profileService = new ProfileService();
+export const profileService = new ProfileService();

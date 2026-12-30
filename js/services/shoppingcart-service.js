@@ -1,3 +1,8 @@
+import { photos, showImageDetailForm } from '../product-images.js';
+import { selectPhoto, summarizeCart } from '../storefront.js';
+import { templateBuilder, notify } from '../template-builder.js';
+import { userService } from './user-service.js';
+
 class ShoppingCartService {
     constructor() {
         this.reset();
@@ -12,17 +17,18 @@ class ShoppingCartService {
     // Preserve click order, including reads queued between writes.
     enqueue(method, url, data, failure) {
         const session = userService.session;
-        this.pending = this.pending.then(async () => {
-            if (!session || session !== userService.session) return;
-            const response = await userService.protectedRequest(method, url, data);
-            if (!response || session !== userService.session) return;
-            const {items, total} = response.data;
-            this.cart = {items: Object.values(items), total: Number(total).toFixed(2)};
-            this.updateCartDisplay();
-            await this.renderCart();
-        }).catch(() => {
-            if (session === userService.session) notify(failure);
-        });
+        this.pending = this.pending
+            .then(async () => {
+                if (!session || session !== userService.session) return;
+                const response = await userService.protectedRequest(method, url, data);
+                if (!response || session !== userService.session) return;
+                this.cart = summarizeCart(response.data);
+                this.updateCartDisplay();
+                await this.renderCart();
+            })
+            .catch(() => {
+                if (session === userService.session) notify(failure);
+            });
         return this.pending;
     }
 
@@ -32,7 +38,12 @@ class ShoppingCartService {
 
     addToCart(id) {
         if (!Number.isSafeInteger(id) || id < 1) return;
-        return this.enqueue('post', `/cart/products/${id}`, {}, 'Could not add this product. Check your cart.');
+        return this.enqueue(
+            'post',
+            `/cart/products/${id}`,
+            {},
+            'Could not add this product. Check your cart.',
+        );
     }
 
     clearCart() {
@@ -47,13 +58,14 @@ class ShoppingCartService {
     async renderCart() {
         const current = this.currentPage;
         if (!current?.()) return;
-        const photos = await productService.photos;
+        const manifest = await photos;
         if (!current()) return;
-        const items = this.cart.items.map(({product, quantity}) => ({
-            ...product, quantity,
-            imageUrl: photos.has(product.imageUrl) ? product.imageUrl : 'no-image.jpg'
+        const items = this.cart.items.map(({ product, quantity }) => ({
+            ...product,
+            quantity,
+            imageUrl: selectPhoto(manifest, product.imageUrl),
         }));
-        if (await templateBuilder.build('cart', {items, total: this.cart.total}, 'main', current)) {
+        if (await templateBuilder.build('cart', { items, total: this.cart.total }, 'main', current)) {
             document.querySelectorAll('.cart-item img').forEach(image => {
                 image.addEventListener('click', () => showImageDetailForm(image.alt, image.src));
             });
@@ -63,9 +75,9 @@ class ShoppingCartService {
     updateCartDisplay() {
         const counter = document.getElementById('cart-items');
         if (counter && this.cart) {
-            counter.textContent = this.cart.items.reduce((count, item) => count + Number(item.quantity), 0);
+            counter.textContent = this.cart.quantity;
         }
     }
 }
 
-const cartService = new ShoppingCartService();
+export const cartService = new ShoppingCartService();
