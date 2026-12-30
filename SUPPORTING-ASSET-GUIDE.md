@@ -3,12 +3,15 @@
 Copy the nested public/images/icons folder contents into the existing public/images/icons directory (create it if absent), and copy the two new SVG files from public/images/brand into your existing public/images/brand folder. Keep the existing logo, hero images, product photos, and current placeholder intact until UI integration. Place this guide at the project root if desired.
 
 ## Category mapping
+
 The live API returned the following names and IDs:
+
 - 1 — Fresh Produce → /images/icons/category-fresh-produce.svg
 - 2 — Dairy & Eggs → /images/icons/category-dairy-eggs.svg
 - 3 — Pantry Staples → /images/icons/category-pantry-staples.svg
 
 Prefer mapping by normalized category name with a generic fallback because database category IDs may differ after reseeding. Render actual categories returned by the API, not a fixed list.
+
 - All groceries (UI-only filter) and unknown categories → /images/icons/category-all.svg
 - Cart → /images/icons/cart-paw.svg
 - Bag prop → /images/brand/grocery-bag.svg

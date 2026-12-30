@@ -5,6 +5,7 @@ Suggested first visual pass; no code or product data is changed.
 Copy the contents of this archive's public/images/brand and public/images/heroes directories into the corresponding directories of black-cat-market-web. Do not replace the public/images directory wholesale or remove existing product photographs.
 
 ## Usage
+
 - logo-primary-light.svg: stacked two-cat mark, wordmark and tagline, for light/cream backgrounds.
 - logo-primary-dark.svg: same identity for dark backgrounds.
 - logo-horizontal-dark.svg: preferred navigation logo on onyx.
