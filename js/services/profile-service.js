@@ -1,47 +1,26 @@
-let profileService;
-
-class ProfileService
-{
-    loadProfile()
-    {
-        const url = `${config.baseUrl}/profile`;
-
-        axios.get(url)
-             .then(response => {
-                 templateBuilder.build("profile", response.data, "main")
-             })
-             .catch(error => {
-                 const data = {
-                     error: "Load profile failed."
-                 };
-
-                 templateBuilder.append("error", data, "errors")
-             })
+class ProfileService {
+    async loadProfile(current) {
+        try {
+            const response = await userService.protectedRequest('get', '/profile');
+            if (response && current()) templateBuilder.build('profile', response.data, 'main', current);
+        } catch {
+            if (current()) notify('Could not load your profile. Please try again.');
+        }
     }
 
-    updateProfile(profile)
-    {
-
-        const url = `${config.baseUrl}/profile`;
-
-        axios.put(url, profile)
-             .then(() => {
-                 const data = {
-                     message: "The profile has been updated."
-                 };
-
-                 templateBuilder.append("message", data, "errors")
-             })
-             .catch(error => {
-                 const data = {
-                     error: "Save profile failed."
-                 };
-
-                 templateBuilder.append("error", data, "errors")
-             })
+    async updateProfile(profile, current) {
+        const button = document.querySelector('#content button');
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const response = await userService.protectedRequest('put', '/profile', profile);
+            if (response && current()) notify('Your profile has been updated.', true);
+        } catch {
+            if (current()) notify('Could not save your profile. Check the fields and try again.');
+        } finally {
+            button.disabled = false;
+        }
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-   profileService = new ProfileService();
-});
+const profileService = new ProfileService();
