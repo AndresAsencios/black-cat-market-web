@@ -1,15 +1,11 @@
-# Black Cat Market — Mascot character concept v1.1
+# Black Cat Market — Mascot character concept v1.2
 
-Corrected character identities per the owner's feedback. In the illustrated duo reference, Merlin is on the LEFT and Panzer is on the RIGHT. This mapping applies to the illustrated mascot assets, not necessarily to the photographic hero assets.
+Final identity mapping requested by the owner: Panzer is on the LEFT in the illustrated duo reference (greener eyes); Merlin is on the RIGHT. Both real cats are fluffy black twins, but the illustrations exaggerate the fluff difference and do not reflect actual size: Merlin is a little bigger than Panzer. Preserve the owner's real-cat details for future art and avoid exaggerating the differences. No new artwork generated for this correction.
 
-Copy the mascots folder into public/images/ in the frontend repository. Keep this guide at the project root, replacing the previous version if already installed.
-
-- mascots/merlin-idle.png — Merlin, left of the illustrated duo art; 967 × 967 RGBA. Fuller mane, broader silhouette and fluffy curled tail.
-- mascots/panzer-idle.png — Panzer, right of the illustrated duo art; 967 × 967 RGBA. Slightly sleeker silhouette and more pointed ears.
+- mascots/panzer-idle.png — left of the illustrated duo; 967 × 967 RGBA, greener eyes.
+- mascots/merlin-idle.png — right of the illustrated duo; 967 × 967 RGBA.
 - mascots/cats-duo-reference.png — paired character reference, 1774 × 887 RGBA.
 
-These are static transparent PNG artwork, not animation frames or rigs. Both are AI-generated illustrated interpretations of the owner's real cats. Preserve the corrected character identities in future poses, warm charcoal shading, black fur and olive eyes. Keep adequate contrast behind the cats on the dark storefront.
+Panzer remains Chief Quality Inspector; Merlin remains Chief Grocery Officer. The illustrations are AI-generated interpretations rather than exact anatomical matches. Assign each existing scene based on depicted character, not an imposed role. Use the corrected identity reference for future animation assets. Use charcoal/forest surface with sufficient visual contrast on dark website.
 
-Roles: Merlin packs orders and welcomes customers; Panzer investigates missing products and inspects groceries. These are brand roles, not claims about the cats' real personalities.
-
-Only the file-to-character mapping and this guide changed relative to v1. The duo reference is unchanged. No code changes, dependencies or animations.
+Copy the mascots folder into public/images/ and replace older files with identical filenames. Keep this guide in the project root. This mapping supersedes v1.1.
