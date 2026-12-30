@@ -1,146 +1,47 @@
-let productService;
-
 class ProductService {
+    photos = axios.get('./images/products/photos.json', {timeout: 5000})
+        .then(({data}) => new Set(data.filter(name => /^[\w-]+\.jpg$/i.test(name))))
+        .catch(() => new Set());
 
-    photos = [];
+    revision = 0;
 
-
-    filter = {
-        cat: undefined,
-        minPrice: undefined,
-        maxPrice: undefined,
-        subCategory: undefined,
-        queryString: () => {
-            let qs = "";
-            if(this.filter.cat){ qs = `cat=${this.filter.cat}`; }
-            if(this.filter.minPrice)
-            {
-                const minP = `minPrice=${this.filter.minPrice}`;
-                if(qs.length>0) {   qs += `&${minP}`; }
-                else { qs = minP; }
+    async search(initialLoad = false) {
+        const content = document.getElementById('content');
+        const revision = ++this.revision;
+        const current = () => content.isConnected && revision === this.revision;
+        content.textContent = 'Loading products...';
+        try {
+            const query = initialLoad ? '' : productQuery();
+            const [{data}, photos] = await Promise.all([
+                api.get('/products' + (query ? '?' + query : '')), this.photos
+            ]);
+            if (!current()) return;
+            if (initialLoad) initializePriceRange(data);
+            const products = data.map(product => ({
+                ...product,
+                imageUrl: photos.has(product.imageUrl) ? product.imageUrl : 'no-image.jpg'
+            }));
+            if (!await templateBuilder.build('product', {products}, 'content', current)) {
+                if (current()) content.textContent = 'Products unavailable.';
+                return;
             }
-            if(this.filter.maxPrice)
-            {
-                const maxP = `maxPrice=${this.filter.maxPrice}`;
-                if(qs.length>0) {   qs += `&${maxP}`; }
-                else { qs = maxP; }
-            }
-            if(this.filter.subCategory)
-            {
-                const sub = `subCategory=${this.filter.subCategory}`;
-                if(qs.length>0) {   qs += `&${sub}`; }
-                else { qs = sub; }
-            }
-
-            return qs.length > 0 ? `?${qs}` : "";
+            content.querySelectorAll('.product').forEach((card, index) => {
+                const product = products[index];
+                const image = card.querySelector('img');
+                image.addEventListener('click', () => showImageDetailForm(product.name, image.src));
+                card.querySelector('button').addEventListener('click', () => cartService.addToCart(product.productId));
+            });
+            this.enableButtons();
+        } catch {
+            if (current()) content.textContent = 'Could not load products. Try Home again.';
         }
     }
 
-    constructor() {
-
-        //load list of photos into memory
-        axios.get("./images/products/photos.json")
-            .then(response => {
-                this.photos = response.data;
-            });
+    enableButtons() {
+        document.querySelectorAll('.add-button').forEach(button => {
+            button.classList.toggle('invisible', !userService.isLoggedIn());
+        });
     }
-
-    hasPhoto(photo){
-        return this.photos.filter(p => p == photo).length > 0;
-    }
-
-    addCategoryFilter(cat)
-    {
-        if(cat == 0) this.clearCategoryFilter();
-        else this.filter.cat = cat;
-    }
-    addMinPriceFilter(price)
-    {
-        if(price == 0 || price == "") this.clearMinPriceFilter();
-        else this.filter.minPrice = price;
-    }
-    addMaxPriceFilter(price)
-    {
-        if(price == 0 || price == "") this.clearMaxPriceFilter();
-        else this.filter.maxPrice = price;
-    }
-    addSubcategoryFilter(subCategory)
-    {
-        if(subCategory == "") this.clearSubcategoryFilter();
-        else this.filter.subCategory = subCategory;
-    }
-
-    clearCategoryFilter()
-    {
-        this.filter.cat = undefined;
-    }
-    clearMinPriceFilter()
-    {
-        this.filter.minPrice = undefined;
-    }
-    clearMaxPriceFilter()
-    {
-        this.filter.maxPrice = undefined;
-    }
-    clearSubcategoryFilter()
-    {
-        this.filter.subCategory = undefined;
-    }
-
-    search()
-    {
-        const url = `${config.baseUrl}/products${this.filter.queryString()}`;
-
-        axios.get(url)
-             .then(response => {
-                 let data = {};
-                 data.products = response.data;
-
-                 data.products.forEach(product => {
-                     if(!this.hasPhoto(product.imageUrl))
-                     {
-                         product.imageUrl = "no-image.jpg";
-                     }
-                 })
-
-                 templateBuilder.build('product', data, 'content', this.enableButtons);
-
-             })
-            .catch(error => {
-
-                const data = {
-                    error: "Searching products failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            });
-    }
-
-    enableButtons()
-    {
-        const buttons = [...document.querySelectorAll(".add-button")];
-
-        if(userService.isLoggedIn())
-        {
-            buttons.forEach(button => {
-                button.classList.remove("invisible")
-            });
-        }
-        else
-        {
-            buttons.forEach(button => {
-                button.classList.add("invisible")
-            });
-        }
-    }
-
 }
 
-
-
-
-
-document.addEventListener('DOMContentLoaded', () => {
-    productService = new ProductService();
-
-});
+const productService = new ProductService();

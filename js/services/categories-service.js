@@ -1,27 +1,14 @@
-let categoryService;
-
 class CategoryService {
-
-
-    getAllCategories(callback)
-    {
-        const url = `${config.baseUrl}/categories`;
-
-        return axios.get(url)
-            .then(response => {
-                callback(response.data);
-            })
-            .catch(error => {
-
-                const data = {
-                    error: "Loading categories failed."
-                };
-
-                templateBuilder.append("error", data, "errors")
-            });
+    async getAllCategories(current) {
+        try {
+            const {data} = await api.get('/categories');
+            if (!current()) return;
+            const select = document.getElementById('category-select');
+            data.forEach(category => select.add(new Option(category.name, category.categoryId)));
+        } catch {
+            if (current()) notify('Could not load categories. Try Home again.');
+        }
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    categoryService = new CategoryService();
-});
+const categoryService = new CategoryService();

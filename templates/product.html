@@ -3,9 +3,7 @@
     <div>
         <h4>{{name}}</h4>
         <div class="photo">
-            <img src="./images/products/{{imageUrl}}" alt=""
-                 onclick="showImageDetailForm(`{{name}}`,'/images/products/{{imageUrl}}')"
-            >
+            <img src="./images/products/{{imageUrl}}" alt="{{name}}">
           <h4 class="price">${{price}}</h4>
         </div>
         <div>
@@ -14,7 +12,8 @@
 
     </div>
     <div class="add-button">
-        <button class="btn btn-success" onclick="cartService.addToCart({{productId}})">Add to Cart</button>
+        <button class="btn btn-success">Add to Cart</button>
     </div>
 </div>
 {{/products}}
+{{^products}}<p>No products match these filters.</p>{{/products}}

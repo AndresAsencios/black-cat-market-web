@@ -1,44 +1,38 @@
+let viewRevision = 0;
 
-function showLoginForm()
-{
+function beginView() {
+    const revision = ++viewRevision;
+    templateBuilder.clear('main');
+    hideModalForm();
+    return () => revision === viewRevision;
+}
+
+function showLoginForm() {
     templateBuilder.build('login-form', {}, 'login');
 }
 
-function hideModalForm()
-{
+function hideModalForm() {
     templateBuilder.clear('login');
 }
 
-function login()
-{
-    const username = document.getElementById("username").value;
-    const password = document.getElementById("password").value;
-
-    userService.login(username, password);
-    hideModalForm()
+function login() {
+    userService.login(document.getElementById('username').value, document.getElementById('password').value);
 }
 
-function showImageDetailForm(product, imageUrl)
-{
-    const imageDetail = {
-        name: product,
-        imageUrl: imageUrl
-    };
-
-    templateBuilder.build('image-detail',imageDetail,'login')
+function showImageDetailForm(name, imageUrl) {
+    templateBuilder.build('image-detail', {name, imageUrl}, 'login');
 }
 
-function loadHome()
-{
-    templateBuilder.build('home',{},'main')
-
-    productService.search();
-    categoryService.getAllCategories(loadCategories);
+async function loadHome() {
+    const current = beginView();
+    if (await templateBuilder.build('home', {}, 'main', current)) {
+        productService.search(true);
+        categoryService.getAllCategories(current);
+    }
 }
 
-function editProfile()
-{
-    profileService.loadProfile();
+function editProfile() {
+    profileService.loadProfile(beginView());
 }
 
 function saveProfile()
@@ -63,66 +57,22 @@ function saveProfile()
         zip
     };
 
-    profileService.updateProfile(profile);
+    const revision = viewRevision;
+    profileService.updateProfile(profile, () => revision === viewRevision);
 }
 
 function showCart()
 {
-    cartService.loadCartPage();
+    cartService.loadCartPage(beginView());
 }
 
-function clearCart()
-{
-    cartService.clearCart();
-    cartService.loadCartPage();
-}
 
-function setCategory(control)
-{
-    productService.addCategoryFilter(control.value);
-    productService.search();
+document.addEventListener('error', event => {
+    const image = event.target;
+    if (!image.matches?.('.photo img, #product-image')) return;
+    const fallback = new URL('./images/products/no-image.jpg', document.baseURI).href;
+    if (image.src === fallback) image.removeAttribute('src');
+    else image.src = fallback;
+}, true);
 
-}
-
-function setSubcategory(control)
-{
-    productService.addSubcategoryFilter(control.value);
-    productService.search();
-
-}
-
-function setMinPrice(control)
-{
-    // const slider = document.getElementById("min-price");
-    const label = document.getElementById("min-price-display")
-    label.innerText = control.value;
-
-    const value = control.value != 0 ? control.value : "";
-    productService.addMinPriceFilter(value)
-    productService.search();
-
-}
-
-function setMaxPrice(control)
-{
-    // const slider = document.getElementById("min-price");
-    const label = document.getElementById("max-price-display")
-    label.innerText = control.value;
-
-    const value = control.value != 200 ? control.value : "";
-    productService.addMaxPriceFilter(value)
-    productService.search();
-
-}
-
-function closeError(control)
-{
-    setTimeout(() => {
-        control.click();
-    },3000);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-
-    loadHome();
-});
+document.addEventListener('DOMContentLoaded', loadHome);
