@@ -33,6 +33,26 @@
                     <a href="#cart" data-action="showCart">Cart</a>
                     <a href="#orders" data-action="orderHistory">Order History</a>
                 </nav>
+                <div class="footer-mascot">
+                    <button
+                        type="button"
+                        class="sleeping-merlin"
+                        data-action="wakeMerlin"
+                        aria-label="Wake sleeping Merlin"
+                    >
+                        <img
+                            src="/images/illustrations/loading-sleep.png"
+                            alt=""
+                            width="86"
+                            height="86"
+                            loading="lazy"
+                        />
+                        <span class="loading-snores" aria-hidden="true"
+                            ><span>z</span><span>z</span><span>z</span></span
+                        >
+                    </button>
+                    <p class="merlin-reaction" role="status"></p>
+                </div>
                 <div class="footer-base">
                     <p>&copy; <span id="copyright-year"></span> Black Cat Market</p>
                     <p>Made with love and a little cat hair.</p>
@@ -59,6 +79,9 @@
                 </div>
             </div>
         </footer>
+        <button type="button" class="control back-to-top" data-action="top" aria-label="Back to top" hidden>
+            ↑
+        </button>
         <aside id="mascot-notice" class="mascot-notice" aria-label="Market update" hidden>
             <div class="mascot-packing" aria-hidden="true" hidden>
                 <img class="packing-merlin" src="/images/mascots/merlin-idle.png" alt="" />

@@ -9,10 +9,12 @@
         <a href="#about" data-action="about">Our Story</a>
         <form id="search" role="search">
             <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg></button>
-            <input type="search" aria-label="Search groceries" placeholder="Search groceries…" value="{{search}}">
+            <input type="search" role="combobox" aria-label="Search groceries" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggestions" autocomplete="off" placeholder="Search groceries…" value="{{search}}">
+            <ul id="search-suggestions" role="listbox" aria-label="Product suggestions" hidden></ul>
         </form>
     </nav>
     <div class="account-actions">
+        <a class="icon-button header-favorites" href="#favorites" data-action="favorites" aria-label="Favorites" title="Favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 13a5.4 5.4 0 0 1 7.6-7.6l.7.7.7-.7a5.4 5.4 0 0 1 7.6 7.6Z"/></svg></a>
         {{#loggedin}}
         <details class="customer-account">
             <summary class="control" aria-label="My account">
@@ -33,11 +35,17 @@
             <span>login</span>
         </a>
         {{/loggedout}}
+        <div class="cart-controls">
         <button class="cart icon-button" data-action="{{#loggedin}}showCart{{/loggedin}}{{#loggedout}}showLoginForm{{/loggedout}}">
             <img src="/images/icons/cart-paw.svg" alt="" width="34" height="34">
             <span class="visually-hidden">View Cart</span>
             {{#loggedin}}<span class="cart-count" id="cart-items" aria-live="polite">0</span>{{/loggedin}}
             {{#loggedout}}<span class="cart-count" aria-hidden="true">0</span><span class="visually-hidden"> (login required)</span>{{/loggedout}}
         </button>
+        {{#loggedin}}
+        <button type="button" class="cart-preview-toggle" data-action="cartPreview" aria-label="Quick cart preview" aria-controls="cart-preview" aria-expanded="false" title="Quick cart preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <section id="cart-preview" class="cart-surface cart-preview" aria-label="Quick cart" hidden></section>
+        {{/loggedin}}
+        </div>
     </div>
 </div>

@@ -1,0 +1,13 @@
+<section class="wrap cart-page" aria-labelledby="favorites-title">
+    <h1 id="favorites-title" tabindex="-1">Favorites</h1>
+    <p class="favorites-note">Saved on this browser for your current account or guest session.</p>
+    {{#failed}}<div class="state brand-state"><p role="alert">Could not load your favorites.</p><button class="control" data-action="retryPage">Try again</button></div>{{/failed}}
+    {{#empty}}
+    <div class="state brand-state">
+        <img class="brand-state-art" src="/images/illustrations/empty-cart.png" alt="Merlin peeking out of a grocery bag">
+        <h2>{{empty}}</h2>
+        <a class="primary" href="#market" data-action="shop">Browse the Market</a>
+    </div>
+    {{/empty}}
+    <div class="products" id="favorites-products"></div>
+</section>

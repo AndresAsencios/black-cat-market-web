@@ -1,7 +1,7 @@
-import { api } from '../config.js';
 import { initializePriceRange, productQuery } from '../filter.js';
-import { photos, showImageDetailForm } from '../product-images.js';
-import { selectPhoto, productView } from '../storefront.js';
+import { showImageDetailForm } from '../product-images.js';
+import { fetchProducts } from '../product-catalog.js';
+import { favoriteIds, syncFavorites } from '../favorites.js';
 import { templateBuilder } from '../template-builder.js';
 import { userService } from './user-service.js';
 import { startLoading } from '../loading-state.js';
@@ -54,13 +54,26 @@ class ProductService {
         const stopLoading = startLoading(content, current, 'Fetching your groceries…');
         try {
             const query = initialLoad ? '' : productQuery();
-            const [{ data }, manifest] = await Promise.all([
-                api.get('/products' + (query ? '?' + query : '')),
-                photos,
-            ]);
+            const data = await fetchProducts(query, true);
             if (!current()) return;
-            if (initialLoad) initializePriceRange(data);
-            this.results = data.map(product => productView(product, selectPhoto(manifest, product.imageUrl)));
+            if (initialLoad) {
+                initializePriceRange(data);
+                const picks = data.filter(product => product.featured).slice(0, 3);
+                if (picks.length) {
+                    const target = document.getElementById('home-picks');
+                    templateBuilder
+                        .build(
+                            'home-picks',
+                            { hasPicks: true, picks },
+                            'home-picks',
+                            () => target.isConnected,
+                        )
+                        .then(built => {
+                            if (built) target.hidden = false;
+                        });
+                }
+            }
+            this.results = data;
             await this.refresh();
         } catch {
             if (current()) {
@@ -98,6 +111,10 @@ class ProductService {
             mascotCard.remove();
             document.getElementById('market').focus({ preventScroll: true });
         });
+        this.bindCards(content, products);
+    }
+
+    bindCards(content, products) {
         content.querySelectorAll('.product').forEach((card, index) => {
             const product = products[index];
             const image = card.querySelector('img');
@@ -106,6 +123,35 @@ class ProductService {
             );
         });
         this.enableButtons();
+        syncFavorites();
+    }
+
+    async showFavorites(current, refresh = true) {
+        try {
+            const catalog = favoriteIds().size ? await fetchProducts('', refresh) : [];
+            if (!current()) return;
+            const ids = favoriteIds();
+            const products = catalog.filter(product => ids.has(product.productId));
+            const empty = products.length
+                ? ''
+                : ids.size
+                  ? 'Your saved products are unavailable.'
+                  : 'No favorites yet.';
+            if (!(await templateBuilder.build('favorites', { empty }, 'main', current))) return;
+            if (
+                products.length &&
+                (await templateBuilder.build(
+                    'product',
+                    { products, favorites: true },
+                    'favorites-products',
+                    current,
+                ))
+            ) {
+                this.bindCards(document.getElementById('favorites-products'), products);
+            }
+        } catch {
+            if (current()) await templateBuilder.build('favorites', { failed: true }, 'main', current);
+        }
     }
 
     enableButtons() {

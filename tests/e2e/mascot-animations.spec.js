@@ -240,7 +240,7 @@ test('logo and exact-name search surprises can be dismissed without changing cat
     await expect(notice(page)).toContainText('Panzer found a secret spot.');
     await notice(page).getByRole('button', { name: 'Dismiss market update' }).click();
     await expect(notice(page)).toBeHidden();
-    const search = page.getByRole('searchbox');
+    const search = page.getByRole('combobox', { name: 'Search groceries' });
     await search.fill('MERLIN');
     await search.press('Enter');
     await expect(page.getByRole('complementary', { name: 'Meet Merlin' })).toBeVisible();

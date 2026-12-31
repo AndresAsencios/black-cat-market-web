@@ -1,0 +1,13 @@
+<h2>Cart preview</h2>
+{{#items}}
+<div class="preview-item">
+    <img src="{{imageUrl}}" alt="">
+    <div><strong>{{name}}</strong>{{#subCategory}}<small>{{subCategory}}</small>{{/subCategory}}<small>Quantity: {{quantity}}</small></div>
+</div>
+{{/items}}
+{{^items}}<p>{{message}}</p>{{/items}}
+{{#subtotal}}<p class="preview-total"><span>Subtotal</span><strong>{{subtotal}}</strong></p>{{/subtotal}}
+<div class="preview-actions">
+    <a class="control" href="#cart" data-action="showCart">View Cart</a>
+    {{#itemsAvailable}}<a class="primary" href="#checkout" data-action="checkout">Checkout</a>{{/itemsAvailable}}
+</div>

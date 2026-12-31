@@ -1,0 +1,13 @@
+{{#hasPicks}}
+<section class="story-picks" aria-labelledby="picks-title">
+    <h2 id="picks-title">Merlin’s Market Picks</h2>
+    <div class="picks-grid">
+        {{#picks}}
+        <button class="pick control" data-action="openProduct" data-product-id="{{productId}}">
+            <img src="{{imageUrl}}" alt="" loading="lazy">
+            <span><strong>{{name}}</strong><small>{{displayPrice}}</small></span>
+        </button>
+        {{/picks}}
+    </div>
+</section>
+{{/hasPicks}}
