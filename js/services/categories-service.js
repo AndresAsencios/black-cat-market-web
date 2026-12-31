@@ -8,10 +8,13 @@ const icons = new Map([
 ]);
 
 class CategoryService {
+    names = new Map();
+
     async getAllCategories(current) {
         try {
             const { data } = await api.get('/categories');
             if (!current()) return;
+            this.names = new Map(data.map(({ categoryId, name }) => [categoryId, name]));
             const select = document.getElementById('category-select');
             const categories = document.getElementById('categories');
             data.forEach(({ name, categoryId }) => {

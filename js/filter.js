@@ -30,12 +30,16 @@ export function applyFilters(changed) {
     document.querySelectorAll('[data-category]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.category === category));
     });
-    const active =
-        category !== '0' ||
-        document.getElementById('subcategory-select').value ||
-        min.value !== min.min ||
-        max.value !== max.max;
-    document.getElementById('filters').classList.toggle('active', Boolean(active));
+    const active = [];
+    if (category !== '0') active.push(document.getElementById('category-select').selectedOptions[0].text);
+    const type = document.getElementById('subcategory-select').value;
+    if (type) active.push(type);
+    if (min.value !== min.min || max.value !== max.max) active.push(`$${min.value}–$${max.value}`);
+    document.getElementById('filters').classList.toggle('active', active.length > 0);
+    document.getElementById('active-filters').hidden = !active.length;
+    document.getElementById('filter-description').textContent = active.length
+        ? 'Active filters: ' + active.join(' · ')
+        : '';
     document.getElementById('min-price-display').textContent = min.value;
     document.getElementById('max-price-display').textContent = max.value;
 }

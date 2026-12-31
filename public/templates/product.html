@@ -5,22 +5,26 @@
     </button>
     <div class="product-copy">
         <h3>{{name}}</h3>
+        {{#subCategory}}<span class="product-variant">{{subCategory}}</span>{{/subCategory}}
         <p>{{description}}</p>
         <div class="buy">
             <span class="price">{{displayPrice}}</span>
-            {{#unavailable}}<span>Unavailable</span>{{/unavailable}}
-            {{^unavailable}}
-            <div class="add-button" hidden><button aria-label="Add {{name}} to cart">Add to Cart</button></div>
-            <button class="guest-add" data-action="showLoginForm" aria-label="Login to add {{name}} to cart" title="Login to add to cart" hidden>+</button>
-            {{/unavailable}}
+            {{#unavailable}}<span class="stock">Unavailable</span>{{/unavailable}}
+            {{^unavailable}}{{#stockLabel}}<span class="stock">{{stockLabel}}</span>{{/stockLabel}}{{/unavailable}}
         </div>
+        {{#unavailable}}<button class="primary product-purchase" disabled>Add to Cart</button>{{/unavailable}}
+        {{^unavailable}}
+        <div class="add-button" hidden><button class="product-purchase" data-action="addProduct" data-product-id="{{productId}}" aria-label="Add {{name}}{{#subCategory}} ({{subCategory}}){{/subCategory}} to cart">Add to Cart</button></div>
+        <button class="guest-add product-purchase" data-action="showLoginForm" aria-label="Login to add {{name}} to cart" hidden>Add to Cart</button>
+        {{/unavailable}}
     </div>
 </article>
 {{/products}}
 {{^products}}
-<div class="state">
+<div class="state no-results">
     <img src="/images/illustrations/no-results.png" alt="">
+    <h3>We've searched every shelf.</h3>
     <p>No products match these filters.</p>
-    <button class="text-action" data-action="resetFilters">Reset filters</button>
+    <button class="control" data-action="resetFilters">Clear filters</button>
 </div>
 {{/products}}

@@ -84,10 +84,12 @@ test('repeated additions, reload, totals and clear follow the server cart', asyn
     await page.getByRole('button', { name: /View Cart/ }).click();
     await expect(page.locator('.cart-item')).toContainText('Quantity: 2');
     await expect(page.locator('.cart-total')).toHaveText('Total: $6.50');
-    await page.getByText('Clear').click();
+    const clear = page.getByRole('button', { name: 'Clear cart', exact: true });
+    await clear.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear cart', exact: true }).click();
     await expect(page.locator('#cart-items')).toHaveText('0');
     await expect(page.locator('.cart-total')).toHaveText('Total: $0.00');
-    await expect(page.getByText('Clear')).toBeDisabled();
+    await expect(clear).toBeDisabled();
 });
 
 test('Smartphone fallback decodes in catalog, detail and cart, including network errors', async ({
@@ -125,13 +127,13 @@ test('profile updates persist and private data is cleared between accounts', asy
     await page.getByText('Update', { exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('updated');
     await page.reload();
-    await page.getByText('Profile', { exact: true }).click();
+    await page.getByRole('link', { name: /Profile/ }).click();
     await expect(page.locator('#firstName')).toHaveValue(name);
     await page.getByText('logout').click();
     await expect(page.locator('#firstName')).toHaveCount(0);
     await signIn(page, 'beta');
     await page.getByRole('button', { name: /View Cart/ }).click();
-    await expect(page.getByText('Your cart is empty.')).toBeVisible();
+    await expect(page.getByText('Your shopping bag is empty.')).toBeVisible();
     await expect(page.locator('#cart-items')).toHaveText('0');
     await page.getByText('Profile', { exact: true }).click();
     await expect(page.locator('#firstName')).toHaveValue('beta');
@@ -184,10 +186,10 @@ test('old cart response cannot repopulate a different session', async ({ page })
     await page.getByText('logout').click();
     await signIn(page, 'beta');
     await page.getByRole('button', { name: /View Cart/ }).click();
-    await expect(page.getByText('Your cart is empty.')).toBeVisible();
+    await expect(page.getByText('Your shopping bag is empty.')).toBeVisible();
     await delayed.release();
     await expect(page.locator('#cart-items')).toHaveText('0');
-    await expect(page.getByText('Your cart is empty.')).toBeVisible();
+    await expect(page.getByText('Your shopping bag is empty.')).toBeVisible();
 });
 
 test('malformed browser storage is removed without disrupting the catalog', async ({ page }) => {

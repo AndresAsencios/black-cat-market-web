@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { categoryService } from './services/categories-service.js';
+import { userService } from './services/user-service.js';
 import { templateBuilder } from './template-builder.js';
 
 export const photos = axios
@@ -6,6 +8,12 @@ export const photos = axios
     .then(({ data }) => new Set(data.filter(name => /^[\w-]+\.jpg$/i.test(name))))
     .catch(() => new Set());
 
-export function showImageDetailForm(name, imageUrl) {
-    templateBuilder.openDialog('image-detail', { name, imageUrl });
+export function showImageDetailForm(product, imageUrl) {
+    const signedIn = userService.isLoggedIn();
+    return templateBuilder.openDialog('image-detail', {
+        ...product,
+        imageUrl,
+        signedIn,
+        category: categoryService.names.get(product.categoryId),
+    });
 }

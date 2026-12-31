@@ -31,7 +31,16 @@ export const test = base.extend({
     store: async ({ page, baseURL }, use) => {
         const errors = [];
         const customers = [account('alpha'), account('beta')];
-        const store = { requests: [], profileStatus: 200, products: [juice, phone] };
+        const store = {
+            requests: [],
+            quantityWrites: [],
+            quantityStatus: 200,
+            cartStatus: 200,
+            removeStatus: 200,
+            discount: 0,
+            profileStatus: 200,
+            products: [juice, phone],
+        };
         page.on('pageerror', error => errors.push(error.message));
         await page.route('**/*', async route => {
             const request = route.request();
@@ -85,19 +94,40 @@ export const test = base.extend({
                 if (method === 'PUT') customer.profile = request.postDataJSON();
                 return reply(customer.profile);
             }
+            if (key === 'GET /cart' && store.cartStatus !== 200) return reply({}, store.cartStatus);
             if (key === 'DELETE /cart') customer.items = {};
             const items = customer.items;
+            const id = Number(path.split('/').at(-1));
+            if (method === 'DELETE' && path !== '/cart') {
+                if (store.removeStatus !== 200) return reply({}, store.removeStatus);
+                delete items[id];
+            }
             if (method === 'POST') {
-                const id = Number(path.split('/').at(-1));
                 const product = store.products.find(p => p.productId === id);
                 items[id] ??= { quantity: 0, product };
                 items[id].quantity++;
             }
-            const total = Object.values(items).reduce(
-                (sum, item) => sum + item.product.price * item.quantity,
-                0,
+            if (method === 'PUT') {
+                const { quantity } = request.postDataJSON();
+                store.quantityWrites.push({ id, quantity });
+                if (store.quantityStatus !== 200) return reply({}, store.quantityStatus);
+                if (!Number.isInteger(quantity) || quantity < 1) return reply({}, 400);
+                if (!items[id]) return reply({}, 404);
+                items[id].quantity = quantity;
+            }
+            const cartItems = Object.fromEntries(
+                Object.entries(items).map(([id, item]) => [
+                    id,
+                    {
+                        ...item,
+                        lineTotal: Number(
+                            (item.product.price * item.quantity * (1 - store.discount)).toFixed(2),
+                        ),
+                    },
+                ]),
             );
-            return reply({ items, total }, method === 'POST' ? 201 : 200);
+            const total = Object.values(cartItems).reduce((sum, item) => sum + item.lineTotal, 0);
+            return reply({ items: cartItems, total }, method === 'POST' ? 201 : 200);
         });
         await use(store);
         expect(errors).toEqual([]);
