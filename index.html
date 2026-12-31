@@ -38,17 +38,54 @@
                     <p>Made with love and a little cat hair.</p>
                     <a href="#header-user" data-action="top">Back to top &uarr;</a>
                 </div>
+                <div class="footer-credit">
+                    <p>Designed and developed by Andres Asencios</p>
+                    <div class="developer-links">
+                        <a
+                            class="social-icon github-icon"
+                            href="https://github.com/AndresAsencios"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Andres Asencios on GitHub (opens in a new tab)"
+                        ></a>
+                        <a
+                            class="social-icon linkedin-icon"
+                            href="https://www.linkedin.com/in/andres-asencios/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Andres Asencios on LinkedIn (opens in a new tab)"
+                        ></a>
+                    </div>
+                </div>
             </div>
         </footer>
+        <aside id="mascot-notice" class="mascot-notice" aria-label="Market update" hidden>
+            <div class="mascot-packing" aria-hidden="true" hidden>
+                <img class="packing-merlin" src="/images/mascots/merlin-idle.png" alt="" />
+                <img class="packing-product" alt="" />
+                <img class="packing-bag" src="/images/brand/grocery-bag.svg" alt="" />
+            </div>
+            <img class="mascot-surprise" alt="" hidden />
+            <div class="mascot-notice-copy">
+                <p class="mascot-message" role="status" aria-atomic="true"></p>
+                <p class="mascot-note" hidden></p>
+            </div>
+            <button type="button" class="icon-button" aria-label="Dismiss market update">×</button>
+        </aside>
         <template id="loading-state">
             <div class="state brand-state loading-state" role="status">
-                <img
-                    class="brand-state-art"
-                    src="/images/illustrations/loading-sleep.png"
-                    width="512"
-                    height="512"
-                    alt=""
-                />
+                <div class="loading-mascot">
+                    <img
+                        class="brand-state-art"
+                        src="/images/illustrations/loading-sleep.png"
+                        width="512"
+                        height="512"
+                        alt=""
+                    />
+                    <span class="loading-snores" aria-hidden="true"
+                        ><span>z</span><span>z</span><span>z</span></span
+                    >
+                </div>
                 <p></p>
             </div>
         </template>

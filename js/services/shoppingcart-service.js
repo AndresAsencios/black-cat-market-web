@@ -1,7 +1,15 @@
 import { photos, showImageDetailForm } from '../product-images.js';
-import { cartSubtotal, displayPrice, productView, selectPhoto, summarizeCart } from '../storefront.js';
+import {
+    cartSubtotal,
+    displayPrice,
+    placeholder,
+    productView,
+    selectPhoto,
+    summarizeCart,
+} from '../storefront.js';
 import { templateBuilder, notify } from '../template-builder.js';
 import { userService } from './user-service.js';
+import { dismissMascotNotice, mascotViewRevision, showCartFeedback } from '../mascot-feedback.js';
 
 const maxQuantity = 2147483647;
 
@@ -47,11 +55,12 @@ class ShoppingCartService {
         return this.cart;
     }
 
-    enqueue(method, url, data, failure, { success, page } = {}) {
+    enqueue(method, url, data, failure, { success, page, addition } = {}) {
         if (method !== 'get' && this.checkoutSession && this.checkoutSession === userService.session) {
             notify('Please wait while your order is being placed.');
             return;
         }
+        const view = mascotViewRevision();
         return this.runInOrder(async session => {
             try {
                 const payload = typeof data === 'function' ? data() : data;
@@ -59,15 +68,33 @@ class ShoppingCartService {
                 const response = await userService.protectedRequest(method, url, payload);
                 if (session !== userService.session) return false;
                 if (!response) {
+                    if (addition && view === mascotViewRevision()) dismissMascotNotice();
                     if (page?.()) await this.renderCartFailure(page);
                     return false;
                 }
+                const before = this.cart?.quantity;
                 const cart = this.acceptCart(response.data);
-                if (success) notify(success, true, 'status');
+                if (success) {
+                    dismissMascotNotice();
+                    notify(success, true, 'status');
+                }
+                if (view === mascotViewRevision() && (addition || method === 'put')) {
+                    const product =
+                        addition && cart.items.find(item => item.product.productId === addition.id)?.product;
+                    showCartFeedback({
+                        before,
+                        after: cart.quantity,
+                        username: session.username,
+                        product,
+                        photo: addition?.photo ?? placeholder,
+                        dialog: addition?.dialog,
+                    });
+                }
                 await this.renderCart();
                 return cart;
             } catch {
                 if (session !== userService.session) return false;
+                if (addition && view === mascotViewRevision()) dismissMascotNotice();
                 if (page?.()) await this.renderCartFailure(page);
                 else notify(failure);
                 return false;
@@ -107,14 +134,14 @@ class ShoppingCartService {
         return this.enqueue('get', '/cart', undefined, 'Could not load your cart.', { page });
     }
 
-    addToCart(id) {
+    addToCart(id, { dialog, photo } = {}) {
         if (!Number.isSafeInteger(id) || id < 1) return;
         return this.enqueue(
             'post',
             `/cart/products/${id}`,
             undefined,
             'Could not add this product. Check your cart.',
-            { success: 'Added to your cart.' },
+            { addition: { id, dialog, photo } },
         );
     }
 

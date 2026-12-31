@@ -1105,6 +1105,366 @@ dialog label {
     color: var(--muted);
     font-size: 0.82rem;
 }
+.footer-credit {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+    border-top: 1px solid var(--line);
+    padding-block: 3px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+.developer-links {
+    display: flex;
+    gap: 4px;
+}
+.social-icon {
+    min-width: 44px;
+    justify-content: center;
+}
+.social-icon::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: var(--social-mark) center / contain no-repeat;
+}
+.github-icon {
+    --social-mark: url('@fortawesome/fontawesome-free/svgs/brands/github.svg');
+}
+.linkedin-icon {
+    --social-mark: url('@fortawesome/fontawesome-free/svgs/brands/linkedin.svg');
+}
+.story-developer {
+    margin-top: var(--space);
+    padding-top: var(--gap);
+    border-top: 1px solid var(--line);
+}
+.story-developer h2 {
+    font-size: clamp(1.5rem, 2.3vw, 2rem);
+}
+.story-developer p {
+    max-width: 65ch;
+    margin-top: 8px;
+    color: var(--muted);
+}
+.mascot-card {
+    position: relative;
+    transition: border-color 180ms;
+}
+.mascot-card img {
+    transition: transform 240ms ease-out;
+}
+.mascot-card:is(:hover, :focus-within) {
+    border-color: var(--gold);
+}
+.mascot-card:is(:hover, :focus-within) img {
+    transform: translateY(-3px);
+}
+.mascot-card h3 button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+}
+.mascot-card h3 button::before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    right: 14px;
+    width: 12px;
+    height: 12px;
+    color: var(--gold);
+    background:
+        linear-gradient(currentColor, currentColor) center / 12px 1px no-repeat,
+        linear-gradient(currentColor, currentColor) center / 1px 12px no-repeat;
+}
+.mascot-card h3 button[aria-expanded='true']::before {
+    background: linear-gradient(currentColor, currentColor) center / 12px 1px no-repeat;
+}
+.mascot-card .mascot-quote {
+    margin-top: 10px;
+    color: var(--paper);
+}
+.mascot-search {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+.mascot-search img {
+    width: clamp(62px, 10vw, 90px);
+}
+.mascot-search .icon-button {
+    align-self: flex-start;
+    margin-left: auto;
+}
+
+/* Finite mascot feedback and status motion */
+.mascot-notice {
+    position: fixed;
+    bottom: 18px;
+    right: var(--gutter);
+    z-index: 13;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(390px, calc(100% - 2 * var(--gutter)));
+    padding: 10px;
+    color: var(--paper);
+    background: var(--surface);
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    pointer-events: none;
+}
+.mascot-notice[hidden],
+.mascot-notice [hidden] {
+    display: none;
+}
+dialog .mascot-notice {
+    position: static;
+    width: 100%;
+    margin-top: 12px;
+}
+.mascot-notice .icon-button {
+    align-self: flex-start;
+    margin-left: auto;
+    pointer-events: auto;
+    font-size: 1.3rem;
+}
+.mascot-notice-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.mascot-message {
+    font-weight: 600;
+}
+.mascot-note {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+.mascot-surprise {
+    width: clamp(42px, 10vw, 70px);
+    height: auto;
+    flex: none;
+}
+.mascot-packing {
+    position: relative;
+    flex: 0 0 clamp(91px, 14vw, 122px);
+    height: 84px;
+}
+.mascot-packing img {
+    position: absolute;
+}
+.packing-merlin {
+    width: 70%;
+    bottom: 1px;
+    left: -7px;
+    transform-origin: 50% 90%;
+}
+.packing-bag {
+    width: 55%;
+    bottom: 1px;
+    right: 0;
+    transform-origin: 50% 90%;
+}
+.packing-product {
+    width: 34px;
+    height: 34px;
+    object-fit: cover;
+    right: 10%;
+    bottom: 19px;
+    border: 1px solid var(--cream);
+    border-radius: 7px;
+    opacity: 0;
+}
+.is-packing .packing-product {
+    animation: pack-thumbnail 1050ms ease-in-out both;
+}
+.is-packing .packing-merlin {
+    animation: merlin-nod 1250ms ease-in-out both;
+}
+.is-packing .packing-bag {
+    animation: bag-settle 520ms 710ms ease-out both;
+}
+.cart-count.is-pulsing {
+    animation: confirmed-badge-pulse 620ms ease-out both;
+}
+.loading-mascot {
+    position: relative;
+    width: min(var(--state-art), 70%);
+}
+.loading-mascot .brand-state-art {
+    width: 100%;
+    transform-origin: center 80%;
+    animation: sleeping-breath 2400ms ease-in-out 4;
+}
+.loading-snores {
+    position: absolute;
+    left: 63%;
+    top: 17%;
+    color: var(--gold);
+    font: 600 1rem var(--display);
+}
+.loading-snores span {
+    position: absolute;
+    opacity: 0;
+    animation: floating-z 2300ms ease-out 4;
+}
+.loading-snores span:nth-child(2) {
+    animation-delay: 420ms;
+    left: 12px;
+}
+.loading-snores span:nth-child(3) {
+    animation-delay: 840ms;
+    left: 23px;
+}
+.confirmation-art {
+    position: relative;
+    width: min(370px, 100%);
+}
+.confirmation-art .brand-state-art {
+    margin-inline: auto;
+}
+.paw-celebration {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: celebration-fade 1350ms both;
+}
+.paw-celebration span {
+    position: absolute;
+    left: var(--paw-x, 12%);
+    top: var(--paw-y, 63%);
+    width: 19px;
+    height: 19px;
+    background: var(--paw-color, var(--cream));
+    mask: url('@fortawesome/fontawesome-free/svgs/solid/paw.svg') center / contain no-repeat;
+    animation: paw-drift 1200ms ease-out both;
+}
+.paw-celebration span:nth-child(2) {
+    --paw-x: 20%;
+    --paw-y: 30%;
+    --paw-color: var(--gold);
+}
+.paw-celebration span:nth-child(3) {
+    --paw-x: 8%;
+    --paw-y: 34%;
+    --paw-color: #a9b96c;
+}
+.paw-celebration span:nth-child(4) {
+    --paw-x: 24%;
+    --paw-y: 75%;
+    --paw-color: var(--forest);
+}
+.paw-celebration span:nth-child(5) {
+    --paw-x: 80%;
+    --paw-y: 27%;
+    --paw-color: var(--gold);
+}
+.paw-celebration span:nth-child(6) {
+    --paw-x: 85%;
+    --paw-y: 60%;
+    --paw-color: #a9b96c;
+}
+.paw-celebration span:nth-child(7) {
+    --paw-x: 72%;
+    --paw-y: 74%;
+    --paw-color: var(--forest);
+}
+.paw-celebration span:nth-child(8) {
+    --paw-x: 91%;
+    --paw-y: 40%;
+}
+
+@keyframes pack-thumbnail {
+    0% {
+        opacity: 0;
+        transform: translate(-53px, -43px) scale(0.8);
+    }
+    18% {
+        opacity: 1;
+    }
+    55% {
+        opacity: 1;
+        transform: translate(0, -39px);
+    }
+    78% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(15px) scale(0.42);
+    }
+}
+@keyframes merlin-nod {
+    38% {
+        transform: translateY(-3px) rotate(-3deg);
+    }
+    75% {
+        transform: rotate(2deg);
+    }
+}
+@keyframes bag-settle {
+    40% {
+        transform: translateY(2px) rotate(4deg);
+    }
+    72% {
+        transform: translateY(-2px) rotate(-2deg);
+    }
+}
+@keyframes confirmed-badge-pulse {
+    42% {
+        transform: scale(1.2);
+        box-shadow: 0 0 0 5px #efa44342;
+    }
+    100% {
+        box-shadow: 0 0 0 8px transparent;
+    }
+}
+@keyframes sleeping-breath {
+    50% {
+        transform: translateY(-3px) scale(1.025);
+    }
+}
+@keyframes floating-z {
+    15%,
+    55% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(10px, -24px) scale(1.25);
+    }
+}
+@keyframes celebration-fade {
+    78% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+@keyframes paw-drift {
+    0% {
+        opacity: 0;
+        transform: translateY(7px) scale(0.65) rotate(-18deg);
+    }
+    25% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-16px) rotate(15deg);
+    }
+}
 
 @media (max-width: 1100px) {
     :root {
@@ -1416,7 +1776,12 @@ dialog label {
         animation: none !important;
     }
     .photo:hover img,
-    .hero .primary:hover svg {
+    .hero .primary:hover svg,
+    .mascot-card:is(:hover, :focus-within) img {
         transform: none;
+    }
+    .loading-snores,
+    .paw-celebration {
+        display: none;
     }
 }

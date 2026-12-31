@@ -11,6 +11,7 @@ async function fillCart(page) {
     await page.locator('.add-button button').first().click();
     await page.locator('.add-button button').last().click();
     await expect(page.locator('#cart-items')).toHaveText('2');
+    await expect(page.locator('.mascot-message')).toHaveText('Merlin packed your Smartphone!');
     await cartButton(page).click();
     await expect(page.locator('.cart-item')).toHaveCount(2);
 }
@@ -20,7 +21,7 @@ test('removing one line preserves the other line and uses the returned cart', as
     store.discount = 0.1;
     await fillCart(page);
     const notifications = page.locator('#errors .alert-success');
-    await expect(notifications).toHaveText('Added to your cart.');
+    await expect(page.locator('#mascot-notice')).toBeHidden();
     await removeJuice(page).press('Enter');
     await expect(page.locator('.cart-item')).toHaveCount(1);
     await expect(page.locator('.cart-item')).toContainText('Smartphone');
