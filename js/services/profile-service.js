@@ -13,7 +13,7 @@ class ProfileService {
     async loadProfile(current) {
         try {
             const profile = await this.read();
-            if (profile && current()) templateBuilder.build('profile', profile, 'main', current);
+            if (profile && current()) await templateBuilder.build('profile', profile, 'main', current);
         } catch {
             if (current()) notify('Could not load your profile. Please try again.');
         }

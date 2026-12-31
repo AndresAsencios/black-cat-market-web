@@ -102,6 +102,7 @@ test('checkout validates shipping, places one order and restores confirmation an
         '/images/illustrations/order-confirmation.png',
     );
     await expect(page.locator('#cart-items')).toHaveText('0');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     expect(store.requests.filter(request => request === 'POST /orders')).toHaveLength(1);
     expect(store.requests.slice(store.requests.indexOf('POST /orders') + 1)).toContain('GET /cart');
     await page.screenshot({ path: testInfo.outputPath('desktop-confirmation.png') });
@@ -114,7 +115,7 @@ test('checkout validates shipping, places one order and restores confirmation an
     await expect(page.locator('.order-detail')).toContainText(shipping.address);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Order #42' })).toBeVisible();
-    await page.getByRole('link', { name: 'Order History' }).click();
+    await page.locator('#main').getByRole('link', { name: 'Order History' }).click();
     await expect(page.getByRole('link', { name: 'View order #42' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('desktop-order-history.png') });
     await page.goBack();
@@ -177,7 +178,7 @@ test('private order routes are gated and order history isolates customers', asyn
     await signIn(page, 'beta');
     await expect(page.getByRole('alert')).toContainText('This order is unavailable.');
     store.ordersStatus = 503;
-    await page.getByRole('link', { name: 'Order History' }).click();
+    await page.locator('#main').getByRole('link', { name: 'Order History' }).click();
     await expect(page.getByRole('alert')).toContainText('Could not load your orders.');
     store.ordersStatus = 200;
     await page.getByRole('button', { name: 'Try again' }).click();
@@ -193,7 +194,7 @@ test('private order routes are gated and order history isolates customers', asyn
     await signIn(page, 'beta');
     await expect(page.getByRole('alert')).toContainText('This order is unavailable.');
     await expect(page.getByText(shipping.address, { exact: false })).toHaveCount(0);
-    await page.getByRole('link', { name: 'Order History' }).click();
+    await page.locator('#main').getByRole('link', { name: 'Order History' }).click();
     await expect(page.getByRole('heading', { name: 'No orders yet' })).toBeVisible();
 });
 

@@ -68,15 +68,19 @@ test('mobile menu, escape, login and profile work from the keyboard', async ({ p
     await page.goto('/');
     const menu = page.getByRole('button', { name: 'Menu' });
     await menu.press('Enter');
-    await expect(page.getByRole('navigation')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await menu.press('Enter');
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeFocused();
+    await expect(
+        page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home', exact: true }),
+    ).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Shop', exact: true })).toBeFocused();
+    await expect(
+        page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Shop', exact: true }),
+    ).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.locator('#market')).toBeFocused();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -92,7 +96,7 @@ test('mobile menu, escape, login and profile work from the keyboard', async ({ p
     await expect(page.locator('#firstName')).toHaveValue('alpha');
     await expect(page.locator('#navigation')).toBeHidden();
     await menu.click();
-    await page.getByRole('link', { name: 'Shop' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Shop' }).click();
     await expect(page.locator('.product')).toHaveCount(2);
 });
 

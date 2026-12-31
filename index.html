@@ -14,14 +14,43 @@
         <section id="errors"></section>
         <section id="login"></section>
         <main id="main" tabindex="-1"></main>
-        <footer>
-            <div class="wrap">
-                <img src="/images/brand/cat-mark-dark.svg" alt="" width="44" height="38" />Black Cat Market<a
-                    href="#header-user"
-                    data-action="top"
-                    >Back to top &uarr;</a
-                >
+        <footer class="site-footer">
+            <div class="wrap footer-content">
+                <div class="footer-brand">
+                    <img
+                        src="/images/brand/logo-horizontal-dark.svg"
+                        alt="Black Cat Market"
+                        width="420"
+                        height="120"
+                    />
+                    <p>Good food. Good fortune.</p>
+                </div>
+                <nav aria-label="Footer">
+                    <a href="#home" data-action="loadHome">Home</a>
+                    <a href="#market" data-action="shop">Shop</a>
+                    <a href="#about" data-action="about">Our Story</a>
+                    <a href="#profile" data-action="editProfile">Profile</a>
+                    <a href="#cart" data-action="showCart">Cart</a>
+                    <a href="#orders" data-action="orderHistory">Order History</a>
+                </nav>
+                <div class="footer-base">
+                    <p>&copy; <span id="copyright-year"></span> Black Cat Market</p>
+                    <p>Made with love and a little cat hair.</p>
+                    <a href="#header-user" data-action="top">Back to top &uarr;</a>
+                </div>
             </div>
         </footer>
+        <template id="loading-state">
+            <div class="state brand-state loading-state" role="status">
+                <img
+                    class="brand-state-art"
+                    src="/images/illustrations/loading-sleep.png"
+                    width="512"
+                    height="512"
+                    alt=""
+                />
+                <p></p>
+            </div>
+        </template>
     </body>
 </html>

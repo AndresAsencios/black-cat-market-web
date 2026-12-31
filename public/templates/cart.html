@@ -4,8 +4,8 @@
         {{^failed}}<button class="control" data-action="requestClearCart" {{^hasItems}}disabled{{/hasItems}}>Clear cart</button>{{/failed}}
     </div>
     {{#failed}}
-    <div class="state cart-surface">
-        <img src="/images/illustrations/error-yarn.png" alt="">
+    <div class="state brand-state cart-surface">
+        <img class="brand-state-art" src="/images/illustrations/error-yarn.png" width="512" height="512" alt="Panzer tangled in yarn">
         <p role="alert">Could not load your cart.</p>
         <button class="control" data-action="retryCart">Try again</button>
     </div>
@@ -36,8 +36,8 @@
             </article>
             {{/items}}
             {{^hasItems}}
-            <div class="state empty-cart">
-                <img src="/images/illustrations/empty-cart.png" alt="">
+            <div class="state brand-state empty-cart">
+                <img class="brand-state-art" src="/images/illustrations/empty-cart.png" width="512" height="512" alt="Merlin peeking out of an empty grocery bag">
                 <h2>Your shopping bag is empty.</h2>
                 <p>Nothing in here but me.</p>
                 <a href="#market" class="primary" data-action="shop">Browse the Market</a>

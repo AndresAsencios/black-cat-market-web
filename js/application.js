@@ -13,6 +13,7 @@ import { cartService } from './services/shoppingcart-service.js';
 import { userService } from './services/user-service.js';
 import { ordersService } from './services/orders-service.js';
 import { applyFilters } from './filter.js';
+import { startLoading } from './loading-state.js';
 
 let viewRevision = 0;
 let renderedHash;
@@ -23,17 +24,31 @@ const privatePages = new Map([
     ['orders', 'orders'],
     ['confirmation', 'order confirmation'],
 ]);
+const publicPages = new Set(['', 'home', 'market', 'about']);
 
 function readRoute() {
     const [path, query] = location.hash.slice(1).split('?');
-    const [page, id] = path.split('/');
-    return { page, id, term: new URLSearchParams(query).get('q') ?? '' };
+    const [page, id, ...extra] = path.split('/');
+    const known = publicPages.has(page) || privatePages.has(page);
+    const validId = /^\d+$/.test(id ?? '') && Number(id) > 0 && Number(id) <= 2147483647;
+    const validPath =
+        id === undefined ? page !== 'confirmation' : ['orders', 'confirmation'].includes(page) && validId;
+    return {
+        page,
+        id,
+        term: new URLSearchParams(query).get('q') ?? '',
+        valid: known && validPath && !extra.length,
+    };
 }
 
 function renderRoute(force = false) {
     if (!force && renderedHash === location.hash) return;
     renderedHash = location.hash;
-    const { page, id, term } = readRoute();
+    const { page, id, term, valid } = readRoute();
+    if (!valid) {
+        loadView(current => templateBuilder.build('not-found', {}, 'main', current), 'Loading this page…');
+        return;
+    }
     if (page === 'checkout' || page === 'confirmation') {
         document.querySelector('#errors .alert-success')?.remove();
     }
@@ -45,16 +60,22 @@ function renderRoute(force = false) {
     } else if (page === 'profile') {
         editProfile();
     } else if (page === 'checkout') {
-        ordersService.openCheckout(beginView(), orderId => navigate('#confirmation/' + orderId, true));
+        loadView(
+            current =>
+                ordersService.openCheckout(current, orderId => navigate('#confirmation/' + orderId, true)),
+            'Loading checkout…',
+        );
     } else if (page === 'orders' && id === undefined) {
-        ordersService.showHistory(beginView());
+        loadView(current => ordersService.showHistory(current), 'Loading your orders…');
         markNavigation('orderHistory');
     } else if (page === 'orders' || page === 'confirmation') {
-        ordersService.showOrder(
-            /^\d+$/.test(id ?? '') ? Number(id) : NaN,
-            page === 'confirmation',
-            beginView(),
+        loadView(
+            current => ordersService.showOrder(Number(id), page === 'confirmation', current),
+            'Loading order details…',
         );
+    } else if (page === 'about') {
+        loadView(current => templateBuilder.build('about', {}, 'main', current), 'Loading our story…');
+        markNavigation('about');
     } else if (page === 'market') {
         shop(term);
     } else {
@@ -78,10 +99,12 @@ window.addEventListener('popstate', () => renderRoute());
 window.addEventListener('hashchange', () => renderRoute());
 
 function markNavigation(action) {
-    document.querySelectorAll('#navigation [data-action], .customer-account-links a').forEach(link => {
-        if (link.dataset.action === action) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-    });
+    document
+        .querySelectorAll('#navigation [data-action], .customer-account-links a, .site-footer nav a')
+        .forEach(link => {
+            if (link.dataset.action === action) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+        });
 }
 
 const heroObserver = new IntersectionObserver(
@@ -99,8 +122,18 @@ function beginView() {
     closeAccount();
     hideModalForm();
     document.getElementById('main').focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     return () => revision === viewRevision;
+}
+
+async function loadView(render, message) {
+    const current = beginView();
+    const stopLoading = startLoading(document.getElementById('main'), current, message);
+    try {
+        return await render(current);
+    } finally {
+        stopLoading();
+    }
 }
 
 function showLoginForm(data = {}) {
@@ -167,31 +200,33 @@ function setQuery(value) {
     if (field) field.value = value;
 }
 
-async function loadHome(term = '') {
-    setQuery(term);
-    const current = beginView();
-    if (await templateBuilder.build('home', {}, 'main', current)) {
-        heroObserver.observe(document.querySelector('.hero'));
-        const ready = productService.search(true);
-        categoryService.getAllCategories(current);
-        await ready;
-        return current();
-    }
-}
-
-async function shop(term = productService.term) {
-    if (!document.getElementById('market')) {
-        if (!(await loadHome(term))) return;
-    } else {
-        hideModalForm();
-        if (term !== productService.term) {
-            setQuery(term);
-            productService.refresh();
-        }
-    }
+function focusMarket() {
     const market = document.getElementById('market');
     market.focus({ preventScroll: true });
     market.scrollIntoView();
+}
+
+function loadHome(term = '', openMarket = false) {
+    setQuery(term);
+    return loadView(async current => {
+        if (!(await templateBuilder.build('home', {}, 'main', current))) return;
+        heroObserver.observe(document.querySelector('.hero'));
+        if (openMarket) focusMarket();
+        productService.search(true);
+        categoryService.getAllCategories(current);
+    }, 'Loading the market…');
+}
+
+function shop(term = productService.term) {
+    if (!document.getElementById('market')) {
+        return loadHome(term, true);
+    }
+    hideModalForm();
+    if (term !== productService.term) {
+        setQuery(term);
+        productService.refresh();
+    }
+    focusMarket();
 }
 
 function resetFilters() {
@@ -243,7 +278,7 @@ document.addEventListener('keydown', event => {
 });
 
 function editProfile() {
-    profileService.loadProfile(beginView());
+    loadView(current => profileService.loadProfile(current), 'Loading your profile…');
     markNavigation('editProfile');
 }
 
@@ -254,7 +289,8 @@ function saveProfile(form) {
 }
 
 function showCart() {
-    cartService.loadCartPage(beginView());
+    loadView(current => cartService.loadCartPage(current), 'Loading your cart…');
+    markNavigation('showCart');
 }
 
 async function confirmClearCart() {
@@ -292,6 +328,7 @@ document.addEventListener(
 const actions = new Map(
     Object.entries({
         loadHome: () => navigate('#home'),
+        about: () => navigate('#about'),
         editProfile: () => navigate('#profile'),
         showCart: () => navigate('#cart'),
         showLoginForm: () => showLoginForm(),
@@ -389,10 +426,11 @@ async function renderHeader() {
     if (await templateBuilder.build('header', user, 'header-user')) {
         cartService.updateCartDisplay();
         const hero = document.querySelector('.hero');
-        const { page } = readRoute();
+        const { page, valid } = readRoute();
         if (hero) markNavigation(hero.getBoundingClientRect().bottom > 85 ? 'loadHome' : 'shop');
-        else if (loggedin && page === 'profile') markNavigation('editProfile');
-        else if (loggedin && page === 'orders') markNavigation('orderHistory');
+        else if (valid && page === 'about') markNavigation('about');
+        else if (valid && loggedin && page === 'profile') markNavigation('editProfile');
+        else if (valid && loggedin && page === 'orders') markNavigation('orderHistory');
     }
 }
 
@@ -413,6 +451,7 @@ userService.addEventListener('logout', () => {
 });
 
 userService.loadUser();
+document.getElementById('copyright-year').textContent = String(new Date().getFullYear());
 renderRoute();
 renderHeader();
 if (userService.isLoggedIn() && !['cart', 'checkout'].includes(readRoute().page)) cartService.loadCart();

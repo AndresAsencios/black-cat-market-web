@@ -24,7 +24,10 @@ test('renders escaped product data, local brand fonts and real images', async ({
     ).toBeGreaterThan(0);
     const name = 'Test " title="bad <b>{{name}}</b>';
     store.products = [{ ...juice, name }];
-    await page.getByText('Home', { exact: true }).click();
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Home', exact: true })
+        .click();
     await expect(page.locator('.product img')).toHaveAttribute('alt', name);
     await expect(page.locator('.product img')).not.toHaveAttribute('title');
     await page.locator('.product img').click();
@@ -48,7 +51,10 @@ test('filters by category, type and price and resets on Home', async ({ page }) 
     await page.locator('#min-price').fill('250');
     await expect(page.locator('#max-price-display')).toHaveText('250');
     await expect(page.getByText('No products match these filters.')).toBeVisible();
-    await page.getByText('Home', { exact: true }).click();
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Home', exact: true })
+        .click();
     await expect(page.locator('.product')).toHaveCount(2);
     await expect(page.locator('#max-price')).toHaveValue('400');
 });
@@ -169,7 +175,10 @@ test('late profile response cannot replace Home', async ({ page }) => {
     const delayed = await delayResponse(page, /\/profile$/, { firstName: 'late' });
     await accountAction(page, 'My Profile');
     await delayed.started;
-    await page.getByText('Home', { exact: true }).click();
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Home', exact: true })
+        .click();
     await expect(page.locator('.product')).toHaveCount(2);
     await delayed.release();
     await expect(page.locator('#firstName')).toHaveCount(0);

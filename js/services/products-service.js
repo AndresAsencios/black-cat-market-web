@@ -4,6 +4,7 @@ import { photos, showImageDetailForm } from '../product-images.js';
 import { selectPhoto, productView } from '../storefront.js';
 import { templateBuilder } from '../template-builder.js';
 import { userService } from './user-service.js';
+import { startLoading } from '../loading-state.js';
 
 const orders = {
     featured: (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)),
@@ -12,21 +13,23 @@ const orders = {
     name: (a, b) => a.name.localeCompare(b.name),
 };
 
-function catalogState(content, failed = false) {
+function showCatalogError(content) {
     const state = document.createElement('div');
-    state.className = 'state';
-    state.setAttribute('role', failed ? 'alert' : 'status');
+    state.className = 'state brand-state';
+    state.setAttribute('role', 'alert');
     const image = new Image();
-    image.alt = '';
-    image.src = '/images/illustrations/' + (failed ? 'error-yarn.png' : 'loading-sleep.png');
-    state.append(image, failed ? 'Could not load products.' : 'Loading products…');
-    if (failed) {
-        const retry = document.createElement('button');
-        retry.className = 'text-action';
-        retry.dataset.action = 'loadHome';
-        retry.textContent = 'Reload market';
-        state.append(retry);
-    }
+    image.className = 'brand-state-art';
+    image.alt = 'Panzer tangled in yarn';
+    image.src = '/images/illustrations/error-yarn.png';
+    const title = document.createElement('h3');
+    title.textContent = "Well, that's a catastrophe.";
+    const message = document.createElement('p');
+    message.textContent = 'Could not load products.';
+    const retry = document.createElement('button');
+    retry.className = 'control';
+    retry.dataset.action = 'loadHome';
+    retry.textContent = 'Reload market';
+    state.append(image, title, message, retry);
     content.replaceChildren(state);
 }
 
@@ -41,7 +44,8 @@ class ProductService {
         const current = () => content.isConnected && revision === this.revision;
         this.results = null;
         document.getElementById('results-count').textContent = '';
-        catalogState(content);
+        content.replaceChildren();
+        const stopLoading = startLoading(content, current, 'Fetching your groceries…');
         try {
             const query = initialLoad ? '' : productQuery();
             const [{ data }, manifest] = await Promise.all([
@@ -54,8 +58,10 @@ class ProductService {
             await this.refresh();
         } catch {
             if (current()) {
-                catalogState(content, true);
+                showCatalogError(content);
             }
+        } finally {
+            stopLoading();
         }
     }
 
@@ -72,7 +78,7 @@ class ProductService {
         query.hidden = !term;
         query.querySelector('span').textContent = 'Search: ' + this.term;
         if (!(await templateBuilder.build('product', { products }, 'content', current))) {
-            if (current()) catalogState(content, true);
+            if (current()) showCatalogError(content);
             return;
         }
         document.getElementById('results-count').textContent =
