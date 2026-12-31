@@ -1,9 +1,8 @@
 import { api } from '../config.js';
 import { initializePriceRange, productQuery } from '../filter.js';
 import { photos, showImageDetailForm } from '../product-images.js';
-import { selectPhoto, displayPrice } from '../storefront.js';
+import { selectPhoto, productView } from '../storefront.js';
 import { templateBuilder } from '../template-builder.js';
-import { cartService } from './shoppingcart-service.js';
 import { userService } from './user-service.js';
 
 const orders = {
@@ -51,12 +50,7 @@ class ProductService {
             ]);
             if (!current()) return;
             if (initialLoad) initializePriceRange(data);
-            this.results = data.map(product => ({
-                ...product,
-                imageUrl: selectPhoto(manifest, product.imageUrl),
-                displayPrice: displayPrice(product.price),
-                unavailable: product.stock != null && Number(product.stock) <= 0,
-            }));
+            this.results = data.map(product => productView(product, selectPhoto(manifest, product.imageUrl)));
             await this.refresh();
         } catch {
             if (current()) {
@@ -87,10 +81,7 @@ class ProductService {
             const product = products[index];
             const image = card.querySelector('img');
             card.querySelector('.photo').addEventListener('click', () =>
-                showImageDetailForm(product.name, image.src),
-            );
-            card.querySelector('.add-button button')?.addEventListener('click', () =>
-                cartService.addToCart(product.productId),
+                showImageDetailForm(product, image.src),
             );
         });
         this.enableButtons();

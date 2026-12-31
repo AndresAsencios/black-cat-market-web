@@ -1,18 +1,58 @@
-<section id="content" class="panel">
-    <div class="section-head">
-        <h1>Cart</h1>
-        <button class="control" data-action="clearCart" {{^items}}disabled{{/items}}>Clear</button>
+<section class="wrap cart-page" aria-labelledby="cart-title">
+    <div class="section-head cart-heading">
+        <h1 id="cart-title" tabindex="-1">Cart</h1>
+        {{^failed}}<button class="control" data-action="requestClearCart" {{^hasItems}}disabled{{/hasItems}}>Clear cart</button>{{/failed}}
     </div>
-    {{#items}}
-    <article class="cart-item">
-        <button class="photo" aria-label="View image of {{name}}"><img src="{{imageUrl}}" alt="{{name}}"></button>
-        <div><h2>{{name}}</h2><p>{{description}}</p><span>Quantity: {{quantity}}</span></div>
-        <span class="price">{{displayPrice}}</span>
-    </article>
-    {{/items}}
-    {{^items}}<div class="state"><img src="/images/illustrations/empty-cart.png" alt=""><p>Your cart is empty.</p></div>{{/items}}
-    <div class="section-head cart-footer">
-        <a href="#market" data-action="shop" class="text-action">Continue shopping</a>
-        <strong class="cart-total">Total: ${{total}}</strong>
+    {{#failed}}
+    <div class="state cart-surface">
+        <img src="/images/illustrations/error-yarn.png" alt="">
+        <p role="alert">Could not load your cart.</p>
+        <button class="control" data-action="retryCart">Try again</button>
     </div>
+    {{/failed}}
+    {{^failed}}
+    <div class="cart-layout">
+        <div class="cart-surface cart-lines">
+            {{#items}}
+            <article class="cart-item">
+                <button class="photo" data-product-id="{{productId}}" aria-label="View image of {{name}}"><img src="{{imageUrl}}" alt="{{name}}"></button>
+                <div class="cart-item-info">
+                    <h2>{{name}}</h2>
+                    {{#subCategory}}<p class="product-variant">{{subCategory}}</p>{{/subCategory}}
+                    <p>{{displayPrice}} each</p>
+                    <div class="cart-item-actions">
+                        <div class="quantity" role="group" aria-label="Quantity for {{name}}{{#subCategory}}, {{subCategory}}{{/subCategory}}">
+                            <button class="control" data-action="changeQuantity" data-product-id="{{productId}}" data-step="-1" aria-label="Decrease quantity of {{name}}{{#subCategory}}, {{subCategory}}{{/subCategory}}" {{^canDecrease}}disabled{{/canDecrease}}>−</button>
+                            <span><span class="visually-hidden">Quantity: </span>{{quantity}}</span>
+                            <button class="control" data-action="changeQuantity" data-product-id="{{productId}}" data-step="1" aria-label="Increase quantity of {{name}}{{#subCategory}}, {{subCategory}}{{/subCategory}}" {{^canIncrease}}disabled{{/canIncrease}}>+</button>
+                        </div>
+                        <button class="control remove-item" data-action="removeItem" data-product-id="{{productId}}" aria-label="Remove item: {{name}}{{#subCategory}}, {{subCategory}}{{/subCategory}}" title="Remove item">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path></svg>
+                            <span>Remove item</span>
+                        </button>
+                    </div>
+                </div>
+                <strong class="price line-total"><span class="visually-hidden">Line total: </span>{{lineTotal}}</strong>
+            </article>
+            {{/items}}
+            {{^hasItems}}
+            <div class="state empty-cart">
+                <img src="/images/illustrations/empty-cart.png" alt="">
+                <h2>Your shopping bag is empty.</h2>
+                <p>Nothing in here but me.</p>
+                <a href="#market" class="primary" data-action="shop">Browse the Market</a>
+            </div>
+            {{/hasItems}}
+        </div>
+        <aside class="cart-surface cart-summary" aria-labelledby="summary-title">
+            <h2 id="summary-title">Order summary</h2>
+            <dl>
+                <div><dt>Total quantity</dt><dd>{{quantity}}</dd></div>
+                <div><dt>Subtotal</dt><dd>{{subtotal}}</dd></div>
+                <div class="cart-total"><dt>Total: </dt><dd>{{total}}</dd></div>
+            </dl>
+            <a href="#market" class="text-action" data-action="shop">Continue Shopping</a>
+        </aside>
+    </div>
+    {{/failed}}
 </section>

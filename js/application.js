@@ -14,6 +14,45 @@ import { userService } from './services/user-service.js';
 import { applyFilters } from './filter.js';
 
 let viewRevision = 0;
+let renderedHash;
+
+function readRoute() {
+    const [page, query] = location.hash.slice(1).split('?');
+    return { page, term: new URLSearchParams(query).get('q') ?? '' };
+}
+
+function renderRoute(force = false) {
+    if (!force && renderedHash === location.hash) return;
+    renderedHash = location.hash;
+    const { page, term } = readRoute();
+    if ((page === 'cart' || page === 'profile') && !userService.isLoggedIn()) {
+        const current = beginView();
+        templateBuilder.build('sign-in-required', { page }, 'main', current);
+    } else if (page === 'cart') {
+        showCart();
+    } else if (page === 'profile') {
+        editProfile();
+    } else if (page === 'market') {
+        shop(term);
+    } else {
+        loadHome();
+    }
+}
+
+function navigate(hash, replace = false) {
+    if (location.hash !== hash) {
+        if (replace) history.replaceState(null, '', hash);
+        else history.pushState(null, '', hash);
+    }
+    renderRoute(true);
+}
+
+function marketHash(term) {
+    return term ? '#market?' + new URLSearchParams({ q: term }) : '#market';
+}
+
+window.addEventListener('popstate', () => renderRoute());
+window.addEventListener('hashchange', () => renderRoute());
 
 function markNavigation(action) {
     document.querySelectorAll('#navigation [data-action]').forEach(link => {
@@ -41,6 +80,7 @@ function beginView() {
 }
 
 function showLoginForm() {
+    hideModalForm();
     templateBuilder.openDialog('login-form');
 }
 
@@ -74,9 +114,12 @@ async function loadHome(term = '') {
 async function shop(term = productService.term) {
     if (!document.getElementById('market')) {
         if (!(await loadHome(term))) return;
-    } else if (term !== productService.term) {
-        setQuery(term);
-        productService.refresh();
+    } else {
+        hideModalForm();
+        if (term !== productService.term) {
+            setQuery(term);
+            productService.refresh();
+        }
     }
     const market = document.getElementById('market');
     market.focus({ preventScroll: true });
@@ -84,7 +127,7 @@ async function shop(term = productService.term) {
 }
 
 function resetFilters() {
-    setQuery('');
+    if (productService.term) navigate('#market', true);
     document.getElementById('category-select').value = '0';
     document.getElementById('subcategory-select').value = '';
     const min = document.getElementById('min-price');
@@ -153,6 +196,26 @@ function showCart() {
     cartService.loadCartPage(beginView());
 }
 
+async function confirmClearCart() {
+    await templateBuilder.openDialog('clear-cart');
+}
+
+async function addProduct(button) {
+    const detail = button.closest('dialog');
+    const status = detail?.querySelector('.purchase-status');
+    const label = button.textContent;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = 'Adding…';
+    if (status) status.textContent = '';
+    const added = await cartService.addToCart(Number(button.dataset.productId));
+    button.textContent = label;
+    button.removeAttribute('aria-busy');
+    button.disabled = false;
+    if (status)
+        status.textContent = added ? 'Added to your cart.' : 'Could not add this product. Check your cart.';
+}
+
 document.addEventListener(
     'error',
     event => {
@@ -167,12 +230,13 @@ document.addEventListener(
 
 const actions = new Map(
     Object.entries({
-        loadHome,
-        editProfile,
-        showCart,
+        loadHome: () => navigate('#home'),
+        editProfile: () => navigate('#profile'),
+        showCart: () => navigate('#cart'),
         showLoginForm,
         hideModalForm,
-        shop,
+        shop: () => navigate(marketHash(productService.term)),
+        skip: () => document.getElementById('main').focus(),
         top: () => {
             window.scrollTo(0, 0);
             document.querySelector('.brand')?.focus();
@@ -180,9 +244,24 @@ const actions = new Map(
         filters: () => togglePanel(document.getElementById('filters')),
         menu: () => togglePanel(document.querySelector('.menu-toggle')),
         resetFilters,
-        clearSearch: () => shop(''),
+        clearSearch: () => navigate('#market'),
         logout: () => userService.logout(),
-        clearCart: () => cartService.clearCart(),
+        requestClearCart: confirmClearCart,
+        clearCart: () => {
+            hideModalForm();
+            cartService.clearCart();
+        },
+        retryCart: () => renderRoute(true),
+        addProduct,
+        removeItem: async button => {
+            button.setAttribute('aria-disabled', 'true');
+            button.setAttribute('aria-busy', 'true');
+            await cartService.removeItem(Number(button.dataset.productId));
+            button.removeAttribute('aria-disabled');
+            button.removeAttribute('aria-busy');
+        },
+        changeQuantity: button =>
+            cartService.changeQuantity(Number(button.dataset.productId), Number(button.dataset.step)),
     }),
 );
 
@@ -197,7 +276,9 @@ document.addEventListener('click', event => {
     }
     if (!control) return;
     event.preventDefault();
-    actions.get(control.dataset.action)?.();
+    if (!control.disabled && control.getAttribute('aria-disabled') !== 'true') {
+        actions.get(control.dataset.action)?.(control);
+    }
 });
 document.addEventListener('submit', event => {
     event.preventDefault();
@@ -205,11 +286,13 @@ document.addEventListener('submit', event => {
     if (event.target.matches('.profile')) saveProfile();
     if (event.target.id === 'search') {
         closeMenu();
-        shop(event.target.querySelector('input').value.trim());
+        navigate(marketHash(event.target.querySelector('input').value.trim()));
     }
 });
 document.addEventListener('input', event => {
-    if (event.target.matches('#search input') && !event.target.value && productService.term) shop('');
+    if (event.target.matches('#search input') && !event.target.value && productService.term) {
+        navigate('#market', true);
+    }
     if (event.target.matches('#filter-panel input')) applyFilters(event.target);
 });
 
@@ -236,24 +319,26 @@ async function renderHeader() {
         cartService.updateCartDisplay();
         const hero = document.querySelector('.hero');
         if (hero) markNavigation(hero.getBoundingClientRect().bottom > 85 ? 'loadHome' : 'shop');
+        else if (loggedin && readRoute().page === 'profile') markNavigation('editProfile');
     }
 }
 
 userService.addEventListener('login', () => {
     hideModalForm();
+    const { page } = readRoute();
+    if (page === 'cart' || page === 'profile') renderRoute(true);
+    else productService.enableButtons();
     renderHeader();
-    productService.enableButtons();
-    cartService.loadCart();
+    if (page !== 'cart') cartService.loadCart();
 });
 userService.addEventListener('logout', () => {
     cartService.reset();
     templateBuilder.clear('header-user');
-    setQuery('');
+    navigate('#home', true);
     renderHeader();
-    loadHome();
 });
 
 userService.loadUser();
+renderRoute();
 renderHeader();
-if (userService.isLoggedIn()) cartService.loadCart();
-loadHome();
+if (userService.isLoggedIn() && readRoute().page !== 'cart') cartService.loadCart();

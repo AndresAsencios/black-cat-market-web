@@ -1,7 +1,26 @@
-<dialog id="image-detail-form" aria-labelledby="image-header" data-action="hideModalForm">
+<dialog id="image-detail-form" aria-labelledby="image-header">
     <div class="section-head">
         <h2 id="image-header">{{name}}</h2>
-        <button class="close-button" aria-label="Close" autofocus>×</button>
+        <button class="close-button" aria-label="Close" data-action="hideModalForm" autofocus>×</button>
     </div>
-    <img id="product-image" src="{{imageUrl}}" alt="{{name}}">
+    <div class="product-detail">
+        <img id="product-image" src="{{imageUrl}}" alt="{{name}}" data-action="hideModalForm">
+        <div class="detail-copy">
+            {{#description}}<p>{{description}}</p>{{/description}}
+            <dl class="product-facts">
+                {{#category}}<div><dt>Category</dt><dd>{{category}}</dd></div>{{/category}}
+                {{#subCategory}}<div><dt>Type</dt><dd>{{subCategory}}</dd></div>{{/subCategory}}
+            </dl>
+            <div class="buy">
+                <strong class="price">{{displayPrice}}</strong>
+                {{#stockLabel}}<span class="stock">{{stockLabel}}</span>{{/stockLabel}}
+            </div>
+            {{#unavailable}}<button class="primary" disabled>Add to Cart</button>{{/unavailable}}
+            {{^unavailable}}
+                {{#signedIn}}<button class="primary" data-action="addProduct" data-product-id="{{productId}}">Add to Cart</button>{{/signedIn}}
+                {{^signedIn}}<button class="primary" data-action="showLoginForm">Sign in to add to cart</button>{{/signedIn}}
+            {{/unavailable}}
+            <div class="purchase-status" role="status"></div>
+        </div>
+    </div>
 </dialog>

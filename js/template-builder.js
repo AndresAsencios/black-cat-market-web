@@ -9,6 +9,7 @@ class TemplateBuilder {
         const dialog = document.querySelector('#login dialog');
         dialog.addEventListener('close', () => dialog.remove(), { once: true });
         dialog.showModal();
+        return dialog;
     }
 
     clear(target) {
@@ -35,11 +36,33 @@ class TemplateBuilder {
 
 export const templateBuilder = new TemplateBuilder();
 
-export function notify(message, success = false) {
-    const alert = document.createElement('div');
-    alert.className = 'alert ' + (success ? 'alert-success' : 'alert-warning');
-    alert.setAttribute('role', 'alert');
-    alert.textContent = message;
-    document.getElementById('errors').appendChild(alert);
-    setTimeout(() => alert.remove(), 5000);
+export function notify(message, success = false, role = 'alert') {
+    const notices = document.getElementById('errors');
+    const errors = notices.querySelectorAll('.alert-warning [role="alert"]');
+    if (!success && [...errors].some(error => error.textContent === message)) return;
+
+    const notice = document.createElement('div');
+    notice.className = 'alert ' + (success ? 'alert-success' : 'alert-warning');
+    const text = document.createElement('span');
+    text.setAttribute('role', role);
+    text.textContent = message;
+    notice.append(text);
+
+    if (success) {
+        notices.querySelector('.alert-success')?.remove();
+        setTimeout(() => notice.remove(), 3000);
+    } else {
+        const previousFocus = document.activeElement;
+        const dismiss = document.createElement('button');
+        dismiss.type = 'button';
+        dismiss.className = 'close-button notice-dismiss';
+        dismiss.setAttribute('aria-label', 'Dismiss notification');
+        dismiss.textContent = '×';
+        dismiss.addEventListener('click', () => {
+            notice.remove();
+            previousFocus?.focus({ preventScroll: true });
+        });
+        notice.append(dismiss);
+    }
+    notices.append(notice);
 }
