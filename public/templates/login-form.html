@@ -5,11 +5,13 @@
             <button type="button" class="close-button" data-action="hideModalForm" aria-label="Close">×</button>
         </div>
         <p id="login-error" role="alert"></p>
-        <label>Username<input type="text" id="username" autocomplete="username" autofocus></label>
-        <label>Password<input type="password" id="password" autocomplete="current-password"></label>
+        {{#created}}<p role="status">Account created. Sign in to start shopping.</p>{{/created}}
+        <label>Username<input type="text" id="username" value="{{username}}" autocomplete="username" {{^created}}autofocus{{/created}}></label>
+        <label>Password<input type="password" id="password" autocomplete="current-password" {{#created}}autofocus{{/created}}></label>
         <div class="dialog-actions">
             <button type="button" class="control" data-action="hideModalForm">Cancel</button>
             <button type="submit" class="btn-primary primary">Login</button>
         </div>
+        <a class="text-action" href="#register" data-action="showRegisterForm">Create account</a>
     </form>
 </dialog>

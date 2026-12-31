@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, signIn } from './store.js';
+import { test, signIn, accountAction } from './store.js';
 
 const cartButton = page => page.getByRole('button', { name: /View Cart/ });
 const cartTitle = page => page.getByRole('heading', { name: 'Cart', exact: true });
@@ -67,7 +67,7 @@ test('cart, profile and market search persist on refresh and in browser history'
     await page.reload();
     await expect(cartTitle(page)).toBeVisible();
     await expect(page.locator('.cart-item')).toHaveCount(2);
-    await page.getByRole('link', { name: /Profile/ }).click();
+    await accountAction(page, 'My Profile');
     await expect(page).toHaveURL(/#profile$/);
     await expect(page.locator('#firstName')).toHaveValue('alpha');
     await page.reload();
@@ -108,9 +108,9 @@ test('signed-out deep links are gated and sign-in resumes the requested route', 
     await expect(page).toHaveURL(/#cart$/);
     await expect(cartTitle(page)).toBeVisible();
 
-    await page.getByRole('link', { name: /Profile/ }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.locator('#firstName')).toHaveValue('alpha');
-    await page.getByRole('button', { name: 'logout' }).click();
+    await accountAction(page, 'Logout');
     await expect(page.locator('#firstName')).toHaveCount(0);
     const requestCount = store.requests.filter(request => request === 'GET /cart').length;
     await page.goBack();

@@ -1,0 +1,25 @@
+<section class="panel order-detail" aria-labelledby="order-title">
+    <div class="section-head cart-heading">
+        {{#failed}}<h1 id="order-title">Order details</h1>{{/failed}}
+        {{^failed}}<h1 id="order-title">Order #{{orderId}}</h1>{{/failed}}
+        <a class="text-action" href="#orders" data-action="orderHistory">Order History</a>
+    </div>
+    {{#failed}}
+    <div class="state">
+        {{#missing}}<p role="alert">This order is unavailable.</p>{{/missing}}
+        {{^missing}}<p role="alert">Could not load this order.</p><button class="control" data-action="retryPage">Try again</button>{{/missing}}
+    </div>
+    {{/failed}}
+    {{^failed}}
+    <p>{{displayDate}}</p>
+    <h2>Shipping address</h2>
+    <p>{{address}}, {{city}}, {{state}} {{zip}}</p>
+    <h2>Items</h2>
+    <ul class="order-lines">
+        {{#items}}
+        <li><div><strong>{{name}}</strong><small>{{quantity}} × {{unitPrice}}</small></div><strong>{{lineTotal}}</strong></li>
+        {{/items}}
+    </ul>
+    <div class="order-amount"><strong>Total</strong><strong class="price">{{total}}</strong></div>
+    {{/failed}}
+</section>

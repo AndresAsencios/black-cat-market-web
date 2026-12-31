@@ -1,12 +1,14 @@
-<form id="content" class="panel profile">
-    <h1>Profile</h1>
-    <label>First name<input id="firstName" value="{{firstName}}" autocomplete="given-name"></label>
-    <label>Last name<input id="lastName" value="{{lastName}}" autocomplete="family-name"></label>
-    <label>Phone<input type="tel" id="phone" value="{{phone}}" autocomplete="tel"></label>
-    <label>Email<input id="email" value="{{email}}" autocomplete="email"></label>
-    <label>Address<input id="address" value="{{address}}" autocomplete="street-address"></label>
-    <label>City<input id="city" value="{{city}}" autocomplete="address-level2"></label>
-    <label>State<input id="state" value="{{state}}" autocomplete="address-level1"></label>
-    <label>Zip<input id="zip" value="{{zip}}" autocomplete="postal-code"></label>
+<form id="profile-form" class="panel profile">
+    <h1>My Profile</h1>
+    <h2 class="customer-form-heading">Contact information</h2>
+    <label>First name<input id="firstName" name="firstName" value="{{firstName}}" autocomplete="given-name" maxlength="50"></label>
+    <label>Last name<input id="lastName" name="lastName" value="{{lastName}}" autocomplete="family-name" maxlength="50"></label>
+    <label>Phone<input type="tel" id="phone" name="phone" value="{{phone}}" autocomplete="tel" maxlength="20"></label>
+    <label>Email<input type="email" id="email" name="email" value="{{email}}" autocomplete="email" maxlength="200"></label>
+    <h2 class="customer-form-heading">Shipping address</h2>
+    <label class="customer-form-heading">Street address<input id="address" name="address" value="{{address}}" autocomplete="street-address" maxlength="200"></label>
+    <label>City<input id="city" name="city" value="{{city}}" autocomplete="address-level2" maxlength="50"></label>
+    <label>State or region<input id="state" name="state" value="{{state}}" autocomplete="address-level1" maxlength="50"></label>
+    <label>ZIP or postal code<input id="zip" name="zip" value="{{zip}}" autocomplete="postal-code" maxlength="20"></label>
     <button type="submit" class="primary">Update</button>
 </form>

@@ -10,12 +10,22 @@
             <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg></button>
             <input type="search" aria-label="Search groceries" placeholder="Search groceries…" value="{{search}}">
         </form>
-        {{#loggedin}}
-        <a href="#profile" data-action="editProfile" class="account"><span>Profile</span><small>{{username}}</small></a>
-        <button class="logout" data-action="logout">logout</button>
-        {{/loggedin}}
     </nav>
     <div class="account-actions">
+        {{#loggedin}}
+        <details class="customer-account">
+            <summary class="control" aria-label="My account">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1"/></svg>
+                <span>{{username}}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="customer-account-links">
+                <a href="#profile" data-action="editProfile">My Profile</a>
+                <a href="#orders" data-action="orderHistory">Order History</a>
+                <button type="button" data-action="logout">Logout</button>
+            </div>
+        </details>
+        {{/loggedin}}
         {{#loggedout}}
         <a href="#login" class="account" data-action="showLoginForm">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1"/></svg>

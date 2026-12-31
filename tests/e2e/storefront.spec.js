@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, signIn, delayResponse, juice, phone } from './store.js';
+import { test, signIn, accountAction, delayResponse, juice, phone } from './store.js';
 
 test.beforeEach(async ({ page, store }) => {
     await page.goto('/');
@@ -68,7 +68,7 @@ test('login failure stays open, duplicate submissions are ignored, session survi
     await signIn(page);
     await page.reload();
     await expect(page.locator('#header-user')).toContainText('alpha');
-    await page.getByText('logout').click();
+    await accountAction(page, 'Logout');
     await expect(page.locator('#cart-items')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('user') === null)).toBe(true);
 });
@@ -121,32 +121,33 @@ test('profile updates persist and private data is cleared between accounts', asy
     await signIn(page);
     await page.locator('.add-button button').first().click();
     await expect(page.locator('#cart-items')).toHaveText('1');
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     const name = "A'B <sample>";
     await page.locator('#firstName').fill(name);
     await page.getByText('Update', { exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('updated');
     await page.reload();
-    await page.getByRole('link', { name: /Profile/ }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.locator('#firstName')).toHaveValue(name);
-    await page.getByText('logout').click();
+    await accountAction(page, 'Logout');
     await expect(page.locator('#firstName')).toHaveCount(0);
     await signIn(page, 'beta');
     await page.getByRole('button', { name: /View Cart/ }).click();
     await expect(page.getByText('Your shopping bag is empty.')).toBeVisible();
     await expect(page.locator('#cart-items')).toHaveText('0');
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.locator('#firstName')).toHaveValue('beta');
 });
 
 test('403 retains the account and protected 401 ends it', async ({ page, store }) => {
     await signIn(page);
     store.profileStatus = 403;
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.getByText(/do not have permission/)).toBeVisible();
-    await expect(page.getByText('logout')).toBeVisible();
+    await page.locator('.customer-account summary').click();
+    await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible();
     store.profileStatus = 401;
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.getByText('login', { exact: true })).toBeVisible();
     await expect(page.locator('#main .product')).toHaveCount(2);
 });
@@ -166,7 +167,7 @@ test('older searches cannot replace newer results', async ({ page }) => {
 test('late profile response cannot replace Home', async ({ page }) => {
     await signIn(page);
     const delayed = await delayResponse(page, /\/profile$/, { firstName: 'late' });
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await delayed.started;
     await page.getByText('Home', { exact: true }).click();
     await expect(page.locator('.product')).toHaveCount(2);
@@ -183,7 +184,7 @@ test('old cart response cannot repopulate a different session', async ({ page })
     });
     await page.locator('.add-button button').first().click();
     await delayed.started;
-    await page.getByText('logout').click();
+    await accountAction(page, 'Logout');
     await signIn(page, 'beta');
     await page.getByRole('button', { name: /View Cart/ }).click();
     await expect(page.getByText('Your shopping bag is empty.')).toBeVisible();
@@ -203,10 +204,10 @@ test('malformed browser storage is removed without disrupting the catalog', asyn
 test('template failure is recoverable and cannot expose old customer fields', async ({ page }) => {
     await signIn(page);
     await page.route('**/templates/profile.html', route => route.fulfill({ status: 503 }), { times: 1 });
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.getByText(/Could not load this section/)).toBeVisible();
     await expect(page.locator('#firstName')).toHaveCount(0);
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.locator('#firstName')).toHaveValue('alpha');
 });
 
@@ -220,9 +221,9 @@ test('logout invalidates a delayed private template', async ({ page }) => {
         await release.promise;
         await route.fulfill({ response });
     });
-    await page.getByText('Profile', { exact: true }).click();
+    await accountAction(page, 'My Profile');
     await started.promise;
-    await page.getByText('logout').click();
+    await accountAction(page, 'Logout');
     await expect(page.locator('.product')).toHaveCount(2);
     const finished = page.waitForEvent('requestfinished', r => r.url().endsWith('/templates/profile.html'));
     release.resolve();

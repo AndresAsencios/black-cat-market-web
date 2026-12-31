@@ -1,0 +1,50 @@
+<section class="wrap cart-page" aria-labelledby="checkout-title">
+    <div class="section-head cart-heading">
+        <h1 id="checkout-title">Checkout</h1>
+        <a class="text-action" href="#cart" data-action="showCart">Back to cart</a>
+    </div>
+    {{#failed}}
+    <div class="state cart-surface">
+        <p role="alert">Could not load checkout. Check your cart and saved profile, then try again.</p>
+        <button class="control" data-action="retryPage">Try again</button>
+    </div>
+    {{/failed}}
+    {{^failed}}
+    {{#hasItems}}
+    <div class="cart-layout">
+        <form id="checkout-form" class="cart-surface profile">
+            <div class="customer-form-heading">
+                <h2>Shipping address</h2>
+                <p>Changes are saved to your profile when you place the order.</p>
+            </div>
+            <label class="customer-form-heading">Street address<input name="address" autocomplete="shipping street-address" value="{{address}}" maxlength="100" required></label>
+            <label>City<input name="city" autocomplete="shipping address-level2" value="{{city}}" maxlength="50" required></label>
+            <label>State or region<input name="state" autocomplete="shipping address-level1" value="{{state}}" maxlength="50" required></label>
+            <label>ZIP or postal code<input name="zip" autocomplete="shipping postal-code" value="{{zip}}" maxlength="20" required></label>
+            <p class="form-error customer-form-heading" role="alert">{{#changed}}Your cart changed. Review the updated order summary before placing your order.{{/changed}}</p>
+            <div class="checkout-actions customer-form-heading">
+                <button type="submit" class="primary">Place order</button>
+                <a href="#orders" data-action="orderHistory" class="text-action">View order history</a>
+            </div>
+        </form>
+        <aside class="cart-surface checkout-summary" aria-labelledby="checkout-summary-title">
+            <h2 id="checkout-summary-title">Order summary</h2>
+            <ul class="order-lines">
+                {{#items}}
+                <li><div><strong>{{name}}</strong>{{#subCategory}}<small>{{subCategory}}</small>{{/subCategory}}<small>{{quantity}} × {{unitPrice}}</small></div><strong>{{lineTotal}}</strong></li>
+                {{/items}}
+            </ul>
+            <div class="order-amount"><strong>Total</strong><strong class="price">{{total}}</strong></div>
+        </aside>
+    </div>
+    {{/hasItems}}
+    {{^hasItems}}
+    <div class="state empty-cart cart-surface">
+        <img src="/images/illustrations/empty-cart.png" alt="">
+        <h2>Your shopping bag is empty.</h2>
+        {{#changed}}<p role="alert">Your cart changed before checkout.</p>{{/changed}}
+        <a href="#market" class="primary" data-action="shop">Browse the Market</a>
+    </div>
+    {{/hasItems}}
+    {{/failed}}
+</section>

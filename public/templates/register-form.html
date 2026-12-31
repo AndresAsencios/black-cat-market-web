@@ -1,0 +1,16 @@
+<dialog id="register-dialog" aria-labelledby="register-title">
+    <form id="registration" novalidate>
+        <div class="section-head">
+            <h2 id="register-title">Create account</h2>
+            <button type="button" class="close-button" data-action="hideModalForm" aria-label="Close">×</button>
+        </div>
+        <p class="form-error" role="alert" id="register-error"></p>
+        <label>Username<input name="username" maxlength="50" autocomplete="username" aria-describedby="register-error" required autofocus></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" aria-describedby="register-error" required></label>
+        <label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" aria-describedby="register-error" required></label>
+        <div class="dialog-actions">
+            <button type="button" class="control" data-action="showLoginForm">Back to login</button>
+            <button type="submit" class="primary">Create account</button>
+        </div>
+    </form>
+</dialog>

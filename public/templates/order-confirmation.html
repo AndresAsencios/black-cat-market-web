@@ -1,0 +1,11 @@
+<section class="panel order-confirmation" aria-labelledby="confirmation-title">
+    <img src="/images/illustrations/order-confirmation.png" alt="">
+    <h1 id="confirmation-title">Your groceries are in good paws.</h1>
+    <p>Order #{{orderId}}{{#displayDate}} · {{displayDate}}{{/displayDate}}</p>
+    <p class="price" id="confirmation-total" {{^total}}hidden{{/total}}>{{total}}</p>
+    {{#address}}<p>{{address}}, {{city}}, {{state}} {{zip}}</p>{{/address}}
+    <div class="order-actions">
+        <a href="#market" data-action="shop" class="primary">Continue shopping</a>
+        <a href="#orders/{{orderId}}" data-action="viewOrder" data-order-id="{{orderId}}" class="control">View order</a>
+    </div>
+</section>
