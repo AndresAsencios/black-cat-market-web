@@ -1,19 +1,28 @@
-import axios from 'axios';
 import { categoryService } from './services/categories-service.js';
 import { userService } from './services/user-service.js';
 import { templateBuilder } from './template-builder.js';
+import { catalogProducts } from './product-catalog.js';
+import { syncFavorites } from './favorites.js';
 
-export const photos = axios
-    .get('./images/products/photos.json', { timeout: 5000 })
-    .then(({ data }) => new Set(data.filter(name => /^[\w-]+\.jpg$/i.test(name))))
-    .catch(() => new Set());
+export { photos } from './product-catalog.js';
 
-export function showImageDetailForm(product, imageUrl) {
+export async function showImageDetailForm(product, imageUrl, related = true) {
     const signedIn = userService.isLoggedIn();
-    return templateBuilder.openDialog('image-detail', {
+    const maxQuantity = product.stock == null ? 20 : Math.min(20, Number(product.stock));
+    const neighbors = related
+        ? catalogProducts()
+              .filter(item => item.categoryId === product.categoryId && item.productId !== product.productId)
+              .slice(0, 3)
+        : [];
+    const dialog = await templateBuilder.openDialog('image-detail', {
         ...product,
         imageUrl,
         signedIn,
+        maxQuantity,
         category: categoryService.names.get(product.categoryId),
+        related: neighbors,
+        hasRelated: neighbors.length > 0,
     });
+    syncFavorites();
+    return dialog;
 }

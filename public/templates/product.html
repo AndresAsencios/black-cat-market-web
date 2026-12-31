@@ -14,6 +14,7 @@
     <button class="photo" aria-label="View image of {{name}}">
         <img src="{{imageUrl}}" alt="{{name}}" loading="lazy">
     </button>
+    <button type="button" class="icon-button favorite-button" data-action="favorite" data-product-id="{{productId}}" aria-label="Favorite {{name}}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 13a5.4 5.4 0 0 1 7.6-7.6l.7.7.7-.7a5.4 5.4 0 0 1 7.6 7.6Z"/></svg></button>
     <div class="product-copy">
         <h3>{{name}}</h3>
         {{#subCategory}}<span class="product-variant">{{subCategory}}</span>{{/subCategory}}
@@ -25,17 +26,17 @@
         </div>
         {{#unavailable}}<button class="primary product-purchase" disabled>Add to Cart</button>{{/unavailable}}
         {{^unavailable}}
-        <div class="add-button" hidden><button class="product-purchase" data-action="addProduct" data-product-id="{{productId}}" aria-label="Add {{name}}{{#subCategory}} ({{subCategory}}){{/subCategory}} to cart">Add to Cart</button></div>
+        <div class="add-button" hidden><button class="product-purchase" data-action="addProduct" data-product-id="{{productId}}" data-stock="{{stock}}" aria-label="Add {{name}}{{#subCategory}} ({{subCategory}}){{/subCategory}} to cart">Add to Cart</button></div>
         <button class="guest-add product-purchase" data-action="showLoginForm" aria-label="Login to add {{name}} to cart" hidden>Add to Cart</button>
         {{/unavailable}}
     </div>
 </article>
 {{/products}}
-{{^products}}
+{{^products}}{{^favorites}}
 <div class="state brand-state no-results">
     <img class="brand-state-art" src="/images/illustrations/no-results.png" width="512" height="512" alt="Merlin searching for groceries">
     <h3>We've searched every shelf.</h3>
     <p>No products match these filters.</p>
     <button class="control" data-action="resetFilters">Clear filters</button>
 </div>
-{{/products}}
+{{/favorites}}{{/products}}

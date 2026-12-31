@@ -10,6 +10,7 @@ import {
 import { templateBuilder, notify } from '../template-builder.js';
 import { userService } from './user-service.js';
 import { dismissMascotNotice, mascotViewRevision, showCartFeedback } from '../mascot-feedback.js';
+import { renderCartPreview } from '../cart-preview.js';
 
 const maxQuantity = 2147483647;
 
@@ -52,6 +53,7 @@ class ShoppingCartService {
     acceptCart(data) {
         this.cart = summarizeCart(data);
         this.updateCartDisplay();
+        renderCartPreview(this.cart);
         return this.cart;
     }
 
@@ -65,6 +67,14 @@ class ShoppingCartService {
             try {
                 const payload = typeof data === 'function' ? data() : data;
                 if (payload === null) return false;
+                if (addition?.stock != null) {
+                    const alreadyInCart =
+                        this.cart?.items.find(item => item.product.productId === addition.id)?.quantity ?? 0;
+                    if (Number(alreadyInCart) + addition.quantity > addition.stock) {
+                        notify('That quantity exceeds the available stock.');
+                        return false;
+                    }
+                }
                 const response = await userService.protectedRequest(method, url, payload);
                 if (session !== userService.session) return false;
                 if (!response) {
@@ -73,7 +83,26 @@ class ShoppingCartService {
                     return false;
                 }
                 const before = this.cart?.quantity;
-                const cart = this.acceptCart(response.data);
+                let cart = this.acceptCart(response.data);
+                if (addition?.quantity > 1) {
+                    const line = cart.items.find(item => item.product.productId === addition.id);
+                    try {
+                        if (!line) throw new Error('Product missing from confirmed cart');
+                        const updated = await userService.protectedRequest('put', url, {
+                            quantity: Number(line.quantity) + addition.quantity - 1,
+                        });
+                        if (session !== userService.session) return false;
+                        if (!updated) throw new Error('Quantity update not confirmed');
+                        cart = this.acceptCart(updated.data);
+                    } catch {
+                        if (session === userService.session) {
+                            if (view === mascotViewRevision()) dismissMascotNotice();
+                            notify('Only one item was confirmed. Check your cart before trying again.');
+                            await this.renderCart();
+                        }
+                        return false;
+                    }
+                }
                 if (success) {
                     dismissMascotNotice();
                     notify(success, true, 'status');
@@ -134,14 +163,15 @@ class ShoppingCartService {
         return this.enqueue('get', '/cart', undefined, 'Could not load your cart.', { page });
     }
 
-    addToCart(id, { dialog, photo } = {}) {
+    addToCart(id, { dialog, photo, quantity = 1, stock } = {}) {
         if (!Number.isSafeInteger(id) || id < 1) return;
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) return;
         return this.enqueue(
             'post',
             `/cart/products/${id}`,
             undefined,
             'Could not add this product. Check your cart.',
-            { addition: { id, dialog, photo } },
+            { addition: { id, dialog, photo, quantity, stock } },
         );
     }
 

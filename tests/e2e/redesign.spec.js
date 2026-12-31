@@ -136,7 +136,7 @@ test('search, sorting, unavailable stock and keyboard detail use catalog values'
     await expect(page.locator('.product').first().locator('.guest-add')).toHaveCount(0);
     await page.locator('#sort').selectOption('low');
     await expect(page.locator('.product h3').first()).toHaveText('Juice');
-    const search = page.getByRole('searchbox');
+    const search = page.getByRole('combobox', { name: 'Search groceries' });
     await search.fill('PHONE');
     await search.press('Enter');
     await expect(page.locator('.product')).toHaveCount(1);

@@ -25,6 +25,8 @@ To change the API, copy `.env.example` to `.env.local` in the project root and s
 
 Vite embeds client settings at build time. Treat all `VITE_` variables as public. Keep secrets, account credentials, database settings and signing keys out of the frontend. The client attaches bearer tokens only to protected API calls. Templates and images load from the frontend.
 
+Favorites are saved as product IDs in this browser, with separate lists for guests and each signed-in account. They are device-local and do not sync across browsers. The Favorites page reads prices and availability from the catalog.
+
 ## Verification
 
 Install the Playwright browser once after npm ci, and again if Playwright changes its browser version. On Linux, use `npx playwright install --with-deps --only-shell chromium` if system libraries are missing.

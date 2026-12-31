@@ -79,7 +79,7 @@ test('cart, profile and market search persist on refresh and in browser history'
     await page.goForward();
     await expect(page.locator('#firstName')).toHaveValue('alpha');
 
-    const search = page.getByRole('searchbox');
+    const search = page.getByRole('combobox', { name: 'Search groceries' });
     await search.fill('Juice');
     await search.press('Enter');
     await expect(page).toHaveURL(/#market\?q=Juice$/);

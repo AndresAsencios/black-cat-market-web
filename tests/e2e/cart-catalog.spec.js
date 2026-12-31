@@ -232,7 +232,7 @@ test('filter feedback and zero results reset the search and filters together', a
     await page.locator('#subcategory-select').selectOption('Organic');
     await expect(page.locator('#filter-description')).toHaveText('Active filters: Organic');
     await expect(page.locator('#results-count')).toHaveText('1 item');
-    const search = page.getByRole('searchbox');
+    const search = page.getByRole('combobox', { name: 'Search groceries' });
     await search.fill('Maple');
     await search.press('Enter');
     await expect(page.locator('#results-count')).toHaveText('0 items');
