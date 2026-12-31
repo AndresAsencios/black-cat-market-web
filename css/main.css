@@ -213,6 +213,7 @@ svg {
 #navigation > a:not(.account) {
     position: relative;
     padding: 10px 0;
+    white-space: nowrap;
 }
 #navigation a[aria-current] {
     color: var(--gold);
@@ -670,12 +671,26 @@ input[type='range'] {
 .state p {
     font-size: 1.1rem;
 }
+.brand-state {
+    gap: 14px;
+}
+.brand-state .brand-state-art {
+    display: block;
+    width: min(var(--state-art, 165px), 70%);
+    height: auto;
+}
+.loading-state {
+    --state-art: 132px;
+    padding-block: clamp(32px, 5vw, 64px);
+    color: var(--muted);
+}
+.route-error .order-actions {
+    margin-top: 6px;
+}
 .no-results {
+    --state-art: 175px;
     padding-block: clamp(48px, 6vw, 80px);
     gap: 16px;
-}
-.no-results img {
-    width: 175px;
 }
 
 /* Account, basket and dialogs */
@@ -752,16 +767,13 @@ dialog {
     flex-shrink: 0;
 }
 .order-confirmation {
-    text-align: center;
+    --state-art: 220px;
 }
-.order-confirmation img {
-    display: block;
-    width: min(220px, 70%);
-    margin: 0 auto 16px;
-}
-.order-confirmation p,
 .order-detail p {
     margin-bottom: 12px;
+}
+.order-confirmation .order-actions {
+    margin-top: 6px;
 }
 .order-actions {
     display: flex;
@@ -976,20 +988,122 @@ dialog label {
 #errors .notice-dismiss {
     pointer-events: auto;
 }
-footer {
+/* Story and shared footer */
+.story-page {
+    padding-block: var(--space);
+}
+.story-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: var(--space);
+    padding: clamp(22px, 4vw, 58px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+.story-copy {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+}
+.story-copy p {
+    max-width: 40ch;
+    color: var(--muted);
+}
+.story-copy .primary {
+    margin-top: 6px;
+}
+.story-duo {
+    margin: 0;
+}
+.story-duo img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.story-mascots {
+    margin-top: var(--space);
+}
+.mascot-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+    margin-top: var(--gap);
+}
+.mascot-card {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: var(--gap);
+    padding: var(--gap);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+}
+.mascot-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--field);
+    border-radius: var(--small-radius);
+}
+.mascot-card h3 {
+    font: 600 clamp(1.4rem, 2.2vw, 2.2rem) var(--display);
+}
+.mascot-card p {
+    margin-top: 5px;
+}
+.mascot-role {
+    color: var(--gold);
+}
+.site-footer {
     background: var(--onyx);
     border-top: 1px solid var(--line);
 }
-footer .wrap {
-    display: flex;
-    min-height: 100px;
+.footer-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    font: 600 1.15rem var(--display);
+    column-gap: var(--space);
+    padding-top: 24px;
 }
-footer a {
-    margin-left: auto;
-    font: 500 0.9rem var(--ui);
+.footer-brand img {
+    display: block;
+    width: min(215px, 100%);
+    height: auto;
+}
+.footer-brand p {
+    font: 600 1.05rem var(--display);
+    margin-top: 4px;
+}
+.site-footer nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(16px, 4vw, 64px);
+    font-size: 0.9rem;
+}
+.site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+.site-footer a[aria-current] {
+    color: var(--gold);
+}
+.footer-base {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding-block: 4px;
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
 }
 
 @media (max-width: 1100px) {
@@ -1270,9 +1384,17 @@ footer a {
     #product-image {
         max-height: 38dvh;
     }
-    footer .wrap {
-        font-size: 1rem;
-        gap: 7px;
+    .story-intro,
+    .mascot-grid,
+    .footer-content {
+        grid-template-columns: 1fr;
+    }
+    .footer-content {
+        row-gap: 12px;
+    }
+    .footer-base {
+        margin-top: 0;
+        padding-top: 10px;
     }
 }
 @media (max-width: 400px) {
