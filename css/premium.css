@@ -240,11 +240,13 @@ body:has(.cart-preview-toggle[aria-expanded='true']) #errors {
     justify-items: center;
     align-content: center;
     text-align: center;
-    min-width: 98px;
+    width: 132px;
 }
 .sleeping-merlin {
     position: relative;
+    border: 1px solid var(--line);
     border-radius: 50%;
+    background: var(--surface);
 }
 .sleeping-merlin:not(.in-view) .loading-snores span {
     animation-play-state: paused;
@@ -259,13 +261,13 @@ body:has(.cart-preview-toggle[aria-expanded='true']) #errors {
     visibility: hidden;
 }
 .merlin-reaction {
-    max-width: 20ch;
+    min-height: 2.5em;
     color: var(--gold);
-    font-size: 0.78rem;
+    font: 400 0.78rem/1.25 var(--ui);
 }
 .back-to-top {
     position: fixed;
-    right: var(--gutter);
+    right: max(8px, calc(var(--gutter) - 54px));
     bottom: 138px;
     z-index: 9;
     min-width: 44px;

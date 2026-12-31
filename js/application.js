@@ -406,13 +406,23 @@ const sleeperObserver = new IntersectionObserver(([entry]) => {
 sleeperObserver.observe(sleepingMerlin);
 
 const backToTop = document.querySelector('.back-to-top');
-window.addEventListener(
-    'scroll',
-    () => {
-        backToTop.hidden = window.scrollY < 700;
-    },
-    { passive: true },
-);
+const pageScroller = document.scrollingElement;
+
+function updateBackToTop() {
+    backToTop.hidden = pageScroller.scrollTop < 240;
+}
+
+function scrollToPageTop() {
+    document.querySelector('.brand')?.focus({ preventScroll: true });
+    pageScroller.scrollTo({
+        top: 0,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+}
+
+window.addEventListener('scroll', updateBackToTop, { passive: true });
+window.addEventListener('pageshow', updateBackToTop);
+updateBackToTop();
 
 const actions = new Map(
     Object.entries({
@@ -460,10 +470,7 @@ const actions = new Map(
         hideModalForm,
         shop: () => navigate(marketHash(productService.term)),
         skip: () => document.getElementById('main').focus(),
-        top: () => {
-            window.scrollTo(0, 0);
-            document.querySelector('.brand')?.focus();
-        },
+        top: scrollToPageTop,
         filters: () => togglePanel(document.getElementById('filters')),
         menu: () => togglePanel(document.querySelector('.menu-toggle')),
         resetFilters,
