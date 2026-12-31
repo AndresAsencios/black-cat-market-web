@@ -4,6 +4,7 @@ import { templateBuilder } from '../template-builder.js';
 import { cartService } from './shoppingcart-service.js';
 import { profileService } from './profile-service.js';
 import { userService } from './user-service.js';
+import { celebrateOrder } from '../mascot-feedback.js';
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 const validId = id => Number.isInteger(id) && id > 0 && id <= 2147483647;
@@ -15,6 +16,7 @@ function orderView(order) {
 
 class OrdersService {
     confirmation = null;
+    celebration = null;
 
     async openCheckout(current, onPlaced) {
         try {
@@ -85,7 +87,10 @@ class OrdersService {
             if (session !== userService.session) return;
             if (result?.order) {
                 this.confirmation = { session, order: result.order };
-                if (current()) onPlaced(result.order.orderId);
+                if (current()) {
+                    this.celebration = result.order.orderId;
+                    onPlaced(result.order.orderId);
+                }
             } else if (current() && result?.cart) {
                 await this.renderCheckout(result.cart, shipping, current, onPlaced, true);
             } else if (current()) {
@@ -127,6 +132,8 @@ class OrdersService {
         const session = userService.session;
         const recent = this.confirmation;
         const confirmed = confirming && recent?.session === session && recent.order.orderId === id;
+        const celebrates = confirmed && this.celebration === id;
+        if (celebrates) this.celebration = null;
         try {
             if (!validId(id)) {
                 await this.orderFailure(current, true);
@@ -140,6 +147,7 @@ class OrdersService {
                     current,
                 );
                 if (!rendered || !current()) return;
+                if (celebrates) celebrateOrder(document.querySelector('.confirmation-art'));
             }
             const response = await userService.protectedRequest('get', '/orders/' + id);
             if (!current() || session !== userService.session) return;

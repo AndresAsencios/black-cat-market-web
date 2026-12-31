@@ -12,6 +12,10 @@ const orders = {
     high: (a, b) => b.price - a.price,
     name: (a, b) => a.name.localeCompare(b.name),
 };
+const mascots = new Map([
+    ['merlin', { name: 'Merlin', role: 'Chief Market Officer', image: '/images/mascots/merlin-idle.png' }],
+    ['panzer', { name: 'Panzer', role: 'Chief Curiosity Officer', image: '/images/mascots/panzer-idle.png' }],
+]);
 
 function showCatalogError(content) {
     const state = document.createElement('div');
@@ -37,6 +41,8 @@ class ProductService {
     revision = 0;
     term = '';
     results = null;
+    renderedTerm = '';
+    dismissedMascot = false;
 
     async search(initialLoad = false) {
         const content = document.getElementById('content');
@@ -72,17 +78,26 @@ class ProductService {
         const revision = ++this.revision;
         const current = () => content.isConnected && revision === this.revision;
         const term = this.term.toLowerCase();
+        if (this.renderedTerm !== term) this.dismissedMascot = false;
+        this.renderedTerm = term;
+        const mascot = this.dismissedMascot ? undefined : mascots.get(term);
         const products = this.results.filter(product => product.name.toLowerCase().includes(term));
         products.sort(orders[document.getElementById('sort').value]);
         const query = document.getElementById('query');
         query.hidden = !term;
         query.querySelector('span').textContent = 'Search: ' + this.term;
-        if (!(await templateBuilder.build('product', { products }, 'content', current))) {
+        if (!(await templateBuilder.build('product', { products, mascot }, 'content', current))) {
             if (current()) showCatalogError(content);
             return;
         }
         document.getElementById('results-count').textContent =
             products.length + (products.length === 1 ? ' item' : ' items');
+        const mascotCard = content.querySelector('.mascot-search');
+        mascotCard?.querySelector('button').addEventListener('click', () => {
+            this.dismissedMascot = true;
+            mascotCard.remove();
+            document.getElementById('market').focus({ preventScroll: true });
+        });
         content.querySelectorAll('.product').forEach((card, index) => {
             const product = products[index];
             const image = card.querySelector('img');

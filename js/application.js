@@ -13,7 +13,8 @@ import { cartService } from './services/shoppingcart-service.js';
 import { userService } from './services/user-service.js';
 import { ordersService } from './services/orders-service.js';
 import { applyFilters } from './filter.js';
-import { startLoading } from './loading-state.js';
+import { cancelLoading, startLoading } from './loading-state.js';
+import { activateBrandMascot, resetMascotFeedback } from './mascot-feedback.js';
 
 let viewRevision = 0;
 let renderedHash;
@@ -44,6 +45,7 @@ function readRoute() {
 function renderRoute(force = false) {
     if (!force && renderedHash === location.hash) return;
     renderedHash = location.hash;
+    resetMascotFeedback();
     const { page, id, term, valid } = readRoute();
     if (!valid) {
         loadView(current => templateBuilder.build('not-found', {}, 'main', current), 'Loading this page…');
@@ -118,6 +120,8 @@ function beginView() {
     heroObserver.disconnect();
     markNavigation(null);
     const revision = ++viewRevision;
+    cancelLoading(document.getElementById('main'));
+    cancelLoading(document.getElementById('content'));
     templateBuilder.clear('main');
     closeAccount();
     hideModalForm();
@@ -305,7 +309,10 @@ async function addProduct(button) {
     button.setAttribute('aria-busy', 'true');
     button.textContent = 'Adding…';
     if (status) status.textContent = '';
-    const added = await cartService.addToCart(Number(button.dataset.productId));
+    const photo = (
+        detail?.querySelector('#product-image') ?? button.closest('.product')?.querySelector('img')
+    )?.src;
+    const added = await cartService.addToCart(Number(button.dataset.productId), { dialog: detail, photo });
     button.textContent = label;
     button.removeAttribute('aria-busy');
     button.disabled = false;
@@ -327,8 +334,17 @@ document.addEventListener(
 
 const actions = new Map(
     Object.entries({
-        loadHome: () => navigate('#home'),
+        loadHome: control => {
+            navigate('#home');
+            if (control.matches('.brand')) activateBrandMascot();
+        },
         about: () => navigate('#about'),
+        toggleMascot: button => {
+            const quote = document.getElementById(button.getAttribute('aria-controls'));
+            const expanded = quote.hidden;
+            button.setAttribute('aria-expanded', String(expanded));
+            quote.hidden = !expanded;
+        },
         editProfile: () => navigate('#profile'),
         showCart: () => navigate('#cart'),
         showLoginForm: () => showLoginForm(),
@@ -445,6 +461,8 @@ userService.addEventListener('login', () => {
 userService.addEventListener('logout', () => {
     cartService.reset();
     ordersService.confirmation = null;
+    ordersService.celebration = null;
+    resetMascotFeedback(true);
     templateBuilder.clear('header-user');
     navigate('#home', true);
     renderHeader();

@@ -1,4 +1,11 @@
+const active = new WeakMap();
+
+export function cancelLoading(target) {
+    active.get(target)?.();
+}
+
 export function startLoading(target, current, message) {
+    cancelLoading(target);
     let indicator;
     const timer = setTimeout(() => {
         if (!target.isConnected || !current() || target.childElementCount) return;
@@ -7,8 +14,11 @@ export function startLoading(target, current, message) {
         target.append(indicator);
     }, 180);
 
-    return () => {
+    const stop = () => {
         clearTimeout(timer);
         indicator?.remove();
+        if (active.get(target) === stop) active.delete(target);
     };
+    active.set(target, stop);
+    return stop;
 }
