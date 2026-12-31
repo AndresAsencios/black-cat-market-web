@@ -5,6 +5,20 @@ import { userService } from './user-service.js';
 
 const maxQuantity = 2147483647;
 
+function cartSnapshot(cart) {
+    return JSON.stringify([
+        cart.total,
+        cart.items
+            .map(({ product, quantity, lineTotal }) => [
+                product.productId,
+                product.price,
+                quantity,
+                lineTotal,
+            ])
+            .sort((a, b) => a[0] - b[0]),
+    ]);
+}
+
 class ShoppingCartService {
     constructor() {
         this.reset();
@@ -14,13 +28,31 @@ class ShoppingCartService {
         this.cart = null;
         this.pending = Promise.resolve();
         this.currentPage = null;
+        this.checkoutSession = null;
     }
 
     // Preserve click order, including reads queued between writes.
-    enqueue(method, url, data, failure, { success, page } = {}) {
+    runInOrder(task) {
         const session = userService.session;
-        this.pending = this.pending.then(async () => {
-            if (!session || session !== userService.session) return false;
+        const result = this.pending.then(() => {
+            if (session && session === userService.session) return task(session);
+        });
+        this.pending = result.catch(() => {});
+        return result;
+    }
+
+    acceptCart(data) {
+        this.cart = summarizeCart(data);
+        this.updateCartDisplay();
+        return this.cart;
+    }
+
+    enqueue(method, url, data, failure, { success, page } = {}) {
+        if (method !== 'get' && this.checkoutSession && this.checkoutSession === userService.session) {
+            notify('Please wait while your order is being placed.');
+            return;
+        }
+        return this.runInOrder(async session => {
             try {
                 const payload = typeof data === 'function' ? data() : data;
                 if (payload === null) return false;
@@ -30,11 +62,10 @@ class ShoppingCartService {
                     if (page?.()) await this.renderCartFailure(page);
                     return false;
                 }
-                this.cart = summarizeCart(response.data);
-                this.updateCartDisplay();
+                const cart = this.acceptCart(response.data);
                 if (success) notify(success, true, 'status');
                 await this.renderCart();
-                return true;
+                return cart;
             } catch {
                 if (session !== userService.session) return false;
                 if (page?.()) await this.renderCartFailure(page);
@@ -42,7 +73,34 @@ class ShoppingCartService {
                 return false;
             }
         });
-        return this.pending;
+    }
+
+    async checkout(reviewedCart, placeOrder) {
+        const session = userService.session;
+        if (!session || this.checkoutSession === session) return;
+        this.checkoutSession = session;
+        try {
+            return await this.runInOrder(async () => {
+                const response = await userService.protectedRequest('get', '/cart');
+                if (!response || session !== userService.session) return;
+                const cart = this.acceptCart(response.data);
+                if (!cart.quantity || cartSnapshot(cart) !== cartSnapshot(reviewedCart)) return { cart };
+                const order = await placeOrder();
+                if (!order || session !== userService.session) return;
+                try {
+                    const refreshed = await userService.protectedRequest('get', '/cart');
+                    if (refreshed && session === userService.session) {
+                        this.acceptCart(refreshed.data);
+                        await this.renderCart();
+                    }
+                } catch {
+                    if (session === userService.session) notify('Order placed. Could not refresh your cart.');
+                }
+                if (session === userService.session) return { order };
+            });
+        } finally {
+            if (this.checkoutSession === session) this.checkoutSession = null;
+        }
     }
 
     loadCart(page) {

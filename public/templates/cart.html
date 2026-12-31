@@ -51,6 +51,7 @@
                 <div><dt>Subtotal</dt><dd>{{subtotal}}</dd></div>
                 <div class="cart-total"><dt>Total: </dt><dd>{{total}}</dd></div>
             </dl>
+            {{#hasItems}}<a href="#checkout" class="primary checkout-link" data-action="checkout">Proceed to checkout</a>{{/hasItems}}
             <a href="#market" class="text-action" data-action="shop">Continue Shopping</a>
         </aside>
     </div>

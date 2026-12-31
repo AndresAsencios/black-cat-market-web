@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, signIn, juice, phone } from './store.js';
+import { test, signIn, accountAction, juice, phone } from './store.js';
 
 test.beforeEach(async ({ page, store }) => {
     // Reseeded IDs demonstrate that names drive icons while IDs drive API requests.
@@ -88,7 +88,7 @@ test('mobile menu, escape, login and profile work from the keyboard', async ({ p
     await expect(page.locator('.cart')).toBeFocused();
     await signIn(page);
     await menu.click();
-    await page.getByRole('link', { name: /Profile/ }).click();
+    await accountAction(page, 'My Profile');
     await expect(page.locator('#firstName')).toHaveValue('alpha');
     await expect(page.locator('#navigation')).toBeHidden();
     await menu.click();

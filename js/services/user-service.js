@@ -82,11 +82,7 @@ export class UserService extends EventTarget {
     }
 
     async register(username, password, confirmPassword) {
-        try {
-            await api.post('/register', { username, password, confirmPassword, role: 'USER' });
-        } catch {
-            notify('User registration failed.');
-        }
+        return api.post('/register', { username, password, confirmPassword, role: 'ROLE_USER' });
     }
 
     async login(username, password) {

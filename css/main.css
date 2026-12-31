@@ -294,6 +294,53 @@ svg {
     width: 23px;
     height: 23px;
 }
+.customer-account {
+    position: relative;
+}
+.customer-account summary {
+    cursor: pointer;
+    list-style: none;
+    min-width: 44px;
+    padding-inline: 11px;
+}
+.customer-account summary::-webkit-details-marker {
+    display: none;
+}
+.customer-account summary span {
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.customer-account summary svg:last-child {
+    width: 15px;
+}
+.customer-account[open] summary {
+    border-color: var(--gold);
+}
+.customer-account-links {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    z-index: 2;
+    min-width: 180px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+.customer-account-links > * {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    border-radius: 6px;
+}
+.customer-account-links > :is(:hover, :focus-visible, [aria-current]) {
+    background: var(--field);
+    color: var(--gold);
+}
 .cart {
     position: relative;
 }
@@ -653,6 +700,82 @@ dialog {
 .profile button {
     justify-self: start;
 }
+.customer-form-heading {
+    grid-column: 1 / -1;
+}
+.customer-form-heading h2,
+#profile-form h2,
+.checkout-summary h2,
+.order-detail h2 {
+    font-size: 1.45rem;
+}
+#profile-form h2 {
+    margin-top: 8px;
+}
+.customer-form-heading p {
+    color: var(--muted);
+}
+.form-error,
+.customer-form-heading .form-error {
+    color: #ffbc9f;
+}
+.form-error:empty {
+    display: none;
+}
+.checkout-link {
+    width: 100%;
+    margin-top: 12px;
+    text-align: center;
+}
+.checkout-summary {
+    min-width: 0;
+}
+.order-lines {
+    list-style: none;
+    margin: 12px 0;
+    padding: 0;
+}
+.order-lines li,
+.order-amount {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+.order-lines small {
+    display: block;
+    color: var(--muted);
+}
+.order-lines .control {
+    flex-shrink: 0;
+}
+.order-confirmation {
+    text-align: center;
+}
+.order-confirmation img {
+    display: block;
+    width: min(220px, 70%);
+    margin: 0 auto 16px;
+}
+.order-confirmation p,
+.order-detail p {
+    margin-bottom: 12px;
+}
+.order-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+.checkout-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+}
 .cart-page {
     padding-block: var(--space);
 }
@@ -1000,6 +1123,10 @@ footer a {
         width: 1px;
         height: 1px;
         overflow: hidden;
+    }
+    .customer-account summary span,
+    .customer-account summary svg:last-child {
+        display: none;
     }
     .brand {
         width: min(45vw, 190px);

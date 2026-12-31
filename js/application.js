@@ -11,27 +11,50 @@ import { productService } from './services/products-service.js';
 import { profileService } from './services/profile-service.js';
 import { cartService } from './services/shoppingcart-service.js';
 import { userService } from './services/user-service.js';
+import { ordersService } from './services/orders-service.js';
 import { applyFilters } from './filter.js';
 
 let viewRevision = 0;
 let renderedHash;
+const privatePages = new Map([
+    ['cart', 'cart'],
+    ['profile', 'profile'],
+    ['checkout', 'checkout'],
+    ['orders', 'orders'],
+    ['confirmation', 'order confirmation'],
+]);
 
 function readRoute() {
-    const [page, query] = location.hash.slice(1).split('?');
-    return { page, term: new URLSearchParams(query).get('q') ?? '' };
+    const [path, query] = location.hash.slice(1).split('?');
+    const [page, id] = path.split('/');
+    return { page, id, term: new URLSearchParams(query).get('q') ?? '' };
 }
 
 function renderRoute(force = false) {
     if (!force && renderedHash === location.hash) return;
     renderedHash = location.hash;
-    const { page, term } = readRoute();
-    if ((page === 'cart' || page === 'profile') && !userService.isLoggedIn()) {
+    const { page, id, term } = readRoute();
+    if (page === 'checkout' || page === 'confirmation') {
+        document.querySelector('#errors .alert-success')?.remove();
+    }
+    if (privatePages.has(page) && !userService.isLoggedIn()) {
         const current = beginView();
-        templateBuilder.build('sign-in-required', { page }, 'main', current);
+        templateBuilder.build('sign-in-required', { page: privatePages.get(page) }, 'main', current);
     } else if (page === 'cart') {
         showCart();
     } else if (page === 'profile') {
         editProfile();
+    } else if (page === 'checkout') {
+        ordersService.openCheckout(beginView(), orderId => navigate('#confirmation/' + orderId, true));
+    } else if (page === 'orders' && id === undefined) {
+        ordersService.showHistory(beginView());
+        markNavigation('orderHistory');
+    } else if (page === 'orders' || page === 'confirmation') {
+        ordersService.showOrder(
+            /^\d+$/.test(id ?? '') ? Number(id) : NaN,
+            page === 'confirmation',
+            beginView(),
+        );
     } else if (page === 'market') {
         shop(term);
     } else {
@@ -55,7 +78,7 @@ window.addEventListener('popstate', () => renderRoute());
 window.addEventListener('hashchange', () => renderRoute());
 
 function markNavigation(action) {
-    document.querySelectorAll('#navigation [data-action]').forEach(link => {
+    document.querySelectorAll('#navigation [data-action], .customer-account-links a').forEach(link => {
         if (link.dataset.action === action) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
     });
@@ -73,15 +96,16 @@ function beginView() {
     markNavigation(null);
     const revision = ++viewRevision;
     templateBuilder.clear('main');
+    closeAccount();
     hideModalForm();
     document.getElementById('main').focus({ preventScroll: true });
     window.scrollTo(0, 0);
     return () => revision === viewRevision;
 }
 
-function showLoginForm() {
+function showLoginForm(data = {}) {
     hideModalForm();
-    templateBuilder.openDialog('login-form');
+    templateBuilder.openDialog('login-form', data);
 }
 
 function hideModalForm() {
@@ -91,6 +115,50 @@ function hideModalForm() {
 
 function login() {
     userService.login(document.getElementById('username').value, document.getElementById('password').value);
+}
+
+async function register(form) {
+    const button = form.querySelector('[type="submit"]');
+    if (button.disabled || userService.isLoggedIn()) return;
+    const error = form.querySelector('[role="alert"]');
+    const { username, password, confirmPassword } = form.elements;
+    for (const field of [username, password, confirmPassword]) field.removeAttribute('aria-invalid');
+    error.textContent = '';
+    let invalid;
+    if (!username.value.trim() || username.value.trim().length > 50) {
+        invalid = [username, 'Enter a username of 1 to 50 characters.'];
+    } else if (!password.value.trim()) {
+        invalid = [password, 'Enter a password.'];
+    } else if (new TextEncoder().encode(password.value).length > 72) {
+        invalid = [password, 'Use a shorter password. The limit is 72 bytes.'];
+    } else if (password.value !== confirmPassword.value) {
+        invalid = [confirmPassword, 'Passwords must match.'];
+    }
+    if (invalid) {
+        const [field, message] = invalid;
+        field.setAttribute('aria-invalid', 'true');
+        error.textContent = message;
+        field.focus();
+        return;
+    }
+    const newUsername = username.value.trim();
+    button.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    try {
+        const response = await userService.register(newUsername, password.value, confirmPassword.value);
+        if (response.status !== 201) throw new Error('Registration not confirmed');
+        if (form.isConnected) showLoginForm({ username: newUsername, created: true });
+    } catch (failure) {
+        if (!form.isConnected) return;
+        const status = failure.response?.status;
+        error.textContent =
+            status === 400 || status === 409
+                ? 'Check your entries or try a different username.'
+                : 'Could not create your account. Please try again.';
+    } finally {
+        button.disabled = false;
+        form.removeAttribute('aria-busy');
+    }
 }
 
 function setQuery(value) {
@@ -150,11 +218,23 @@ function closeMenu() {
     if (menu) togglePanel(menu, false);
 }
 
+function closeAccount() {
+    const account = document.querySelector('.customer-account');
+    if (account) account.open = false;
+}
+
 document.addEventListener('focusin', event => {
     if (!event.target.closest('#navigation, .menu-toggle')) closeMenu();
+    if (!event.target.closest('.customer-account')) closeAccount();
 });
 
 document.addEventListener('keydown', event => {
+    const account = document.querySelector('.customer-account[open]');
+    if (event.key === 'Escape' && account) {
+        closeAccount();
+        account.querySelector('summary').focus();
+        return;
+    }
     const menu = document.querySelector('.menu-toggle[aria-expanded="true"]');
     if (event.key === 'Escape' && menu) {
         closeMenu();
@@ -167,29 +247,10 @@ function editProfile() {
     markNavigation('editProfile');
 }
 
-function saveProfile() {
-    const firstName = document.getElementById('firstName').value;
-    const lastName = document.getElementById('lastName').value;
-    const phone = document.getElementById('phone').value;
-    const email = document.getElementById('email').value;
-    const address = document.getElementById('address').value;
-    const city = document.getElementById('city').value;
-    const state = document.getElementById('state').value;
-    const zip = document.getElementById('zip').value;
-
-    const profile = {
-        firstName,
-        lastName,
-        phone,
-        email,
-        address,
-        city,
-        state,
-        zip,
-    };
-
+function saveProfile(form) {
+    const profile = Object.fromEntries(new FormData(form));
     const revision = viewRevision;
-    profileService.updateProfile(profile, () => revision === viewRevision);
+    profileService.updateProfile(form, profile, () => revision === viewRevision);
 }
 
 function showCart() {
@@ -233,7 +294,14 @@ const actions = new Map(
         loadHome: () => navigate('#home'),
         editProfile: () => navigate('#profile'),
         showCart: () => navigate('#cart'),
-        showLoginForm,
+        showLoginForm: () => showLoginForm(),
+        showRegisterForm: () => {
+            hideModalForm();
+            templateBuilder.openDialog('register-form');
+        },
+        checkout: () => navigate('#checkout'),
+        orderHistory: () => navigate('#orders'),
+        viewOrder: button => navigate('#orders/' + button.dataset.orderId),
         hideModalForm,
         shop: () => navigate(marketHash(productService.term)),
         skip: () => document.getElementById('main').focus(),
@@ -252,6 +320,7 @@ const actions = new Map(
             cartService.clearCart();
         },
         retryCart: () => renderRoute(true),
+        retryPage: () => renderRoute(true),
         addProduct,
         removeItem: async button => {
             button.setAttribute('aria-disabled', 'true');
@@ -267,6 +336,7 @@ const actions = new Map(
 
 document.addEventListener('click', event => {
     const control = event.target.closest('[data-action]');
+    if (!event.target.closest('.customer-account')) closeAccount();
     if (control?.dataset.action !== 'menu' && !event.target.closest('#search')) closeMenu();
     const category = event.target.closest('[data-category]');
     if (category) {
@@ -283,7 +353,8 @@ document.addEventListener('click', event => {
 document.addEventListener('submit', event => {
     event.preventDefault();
     if (event.target.id === 'credentials') login();
-    if (event.target.matches('.profile')) saveProfile();
+    if (event.target.id === 'registration') register(event.target);
+    if (event.target.id === 'profile-form') saveProfile(event.target);
     if (event.target.id === 'search') {
         closeMenu();
         navigate(marketHash(event.target.querySelector('input').value.trim()));
@@ -318,21 +389,24 @@ async function renderHeader() {
     if (await templateBuilder.build('header', user, 'header-user')) {
         cartService.updateCartDisplay();
         const hero = document.querySelector('.hero');
+        const { page } = readRoute();
         if (hero) markNavigation(hero.getBoundingClientRect().bottom > 85 ? 'loadHome' : 'shop');
-        else if (loggedin && readRoute().page === 'profile') markNavigation('editProfile');
+        else if (loggedin && page === 'profile') markNavigation('editProfile');
+        else if (loggedin && page === 'orders') markNavigation('orderHistory');
     }
 }
 
 userService.addEventListener('login', () => {
     hideModalForm();
     const { page } = readRoute();
-    if (page === 'cart' || page === 'profile') renderRoute(true);
+    if (privatePages.has(page)) renderRoute(true);
     else productService.enableButtons();
     renderHeader();
-    if (page !== 'cart') cartService.loadCart();
+    if (page !== 'cart' && page !== 'checkout') cartService.loadCart();
 });
 userService.addEventListener('logout', () => {
     cartService.reset();
+    ordersService.confirmation = null;
     templateBuilder.clear('header-user');
     navigate('#home', true);
     renderHeader();
@@ -341,4 +415,4 @@ userService.addEventListener('logout', () => {
 userService.loadUser();
 renderRoute();
 renderHeader();
-if (userService.isLoggedIn() && readRoute().page !== 'cart') cartService.loadCart();
+if (userService.isLoggedIn() && !['cart', 'checkout'].includes(readRoute().page)) cartService.loadCart();

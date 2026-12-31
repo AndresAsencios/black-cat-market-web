@@ -19,11 +19,18 @@ export const phone = {
     description: 'Fixture',
 };
 
-function account(username) {
+function account(username, password = 'fixture') {
     const claims = Buffer.from(
         JSON.stringify({ sub: username, exp: Math.floor(Date.now() / 1000) + 3600 }),
     ).toString('base64url');
-    return { username, token: 'stub.' + claims + '.test', profile: { firstName: username }, items: {} };
+    return {
+        username,
+        password,
+        token: 'stub.' + claims + '.test',
+        profile: { firstName: username },
+        items: {},
+        orders: [],
+    };
 }
 
 // Each browser context gets isolated, in-memory customers. No API traffic leaves Playwright.
@@ -39,6 +46,9 @@ export const test = base.extend({
             removeStatus: 200,
             discount: 0,
             profileStatus: 200,
+            checkoutStatus: 201,
+            ordersStatus: 200,
+            registrations: [],
             products: [juice, phone],
         };
         page.on('pageerror', error => errors.push(error.message));
@@ -48,12 +58,12 @@ export const test = base.extend({
             const path = url.pathname;
             const method = request.method();
             const auth = request.headers().authorization;
-            const protectedPath = /^\/(cart|profile)(\/|$)/.test(path);
+            const protectedPath = /^\/(cart|profile|orders)(\/|$)/.test(path);
             if (Boolean(auth) !== protectedPath) errors.push('Unexpected authorization state on ' + path);
             if (
                 url.origin === baseURL &&
                 !protectedPath &&
-                !['/categories', '/products', '/login'].includes(path)
+                !['/categories', '/products', '/login', '/register'].includes(path)
             ) {
                 return route.continue();
             }
@@ -80,8 +90,23 @@ export const test = base.extend({
             if (key === 'POST /login') {
                 const { username, password } = request.postDataJSON();
                 const customer = customers.find(c => c.username === username);
-                if (!customer || password !== 'fixture') return reply({}, 401);
+                if (!customer || password !== customer.password) return reply({}, 401);
                 return reply({ user: { username }, token: customer.token });
+            }
+            if (key === 'POST /register') {
+                const { username, password, confirmPassword, role } = request.postDataJSON();
+                store.registrations.push({ username, role });
+                if (
+                    !username ||
+                    !password ||
+                    password !== confirmPassword ||
+                    customers.some(c => c.username === username)
+                ) {
+                    return reply({}, 400);
+                }
+                if (role !== 'ROLE_USER') return reply({}, 403);
+                customers.push(account(username, password));
+                return reply({ username, authorities: [{ name: 'ROLE_USER' }] }, 201);
             }
             if (!protectedPath) {
                 errors.push('Unexpected external request ' + path);
@@ -91,8 +116,49 @@ export const test = base.extend({
             if (!customer) return reply({}, 401);
             if (path === '/profile') {
                 if (store.profileStatus !== 200) return reply({}, store.profileStatus);
-                if (method === 'PUT') customer.profile = request.postDataJSON();
+                if (method === 'PUT') customer.profile = { ...customer.profile, ...request.postDataJSON() };
                 return reply(customer.profile);
+            }
+            if (key === 'GET /orders') {
+                if (store.ordersStatus !== 200) return reply({}, store.ordersStatus);
+                return reply(customer.orders.map(({ order }) => order));
+            }
+            if (path.startsWith('/orders/')) {
+                const orderId = Number(path.split('/').at(-1));
+                const details = customer.orders.find(entry => entry.order.orderId === orderId);
+                return details ? reply(details) : reply({}, 404);
+            }
+            if (key === 'POST /orders') {
+                if (request.postData() !== null) errors.push('Checkout unexpectedly sent a request body');
+                if (store.checkoutStatus !== 201) return reply({}, store.checkoutStatus);
+                const { address, city, state, zip } = customer.profile;
+                if (![address, city, state, zip].every(Boolean) || !Object.keys(customer.items).length)
+                    return reply({}, 400);
+                const orderId = 42 + customers.reduce((count, c) => count + c.orders.length, 0);
+                const order = {
+                    orderId,
+                    date: '2026-10-01T14:30:00',
+                    address,
+                    city,
+                    state,
+                    zip,
+                    shippingAmount: 0,
+                };
+                const lineItems = Object.values(customer.items).map(({ product, quantity }, index) => ({
+                    orderLineItemId: index + 1,
+                    orderId,
+                    productId: product.productId,
+                    salesPrice: product.price,
+                    quantity,
+                    discount: Number((product.price * quantity * store.discount).toFixed(2)),
+                }));
+                const total = lineItems.reduce(
+                    (sum, item) => sum + item.salesPrice * item.quantity - item.discount,
+                    0,
+                );
+                customer.orders.push({ order, lineItems, total });
+                customer.items = {};
+                return reply(order, 201);
             }
             if (key === 'GET /cart' && store.cartStatus !== 200) return reply({}, store.cartStatus);
             if (key === 'DELETE /cart') customer.items = {};
@@ -140,6 +206,12 @@ export async function signIn(page, username = 'alpha') {
     await page.locator('#password').fill('fixture');
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await expect(page.locator('#header-user')).toContainText(username);
+}
+
+export async function accountAction(page, name) {
+    const account = page.locator('.customer-account');
+    if ((await account.getAttribute('open')) === null) await account.locator('summary').click();
+    await account.getByText(name, { exact: true }).click();
 }
 
 // Hold one response until the test has navigated or changed sessions.
