@@ -60,6 +60,10 @@
     position: relative;
     overflow: visible;
 }
+/* The caret is already visible inside the sticky header, above the content inset. */
+html:has(#search input:focus) {
+    scroll-padding-top: 0;
+}
 #search-suggestions {
     position: absolute;
     z-index: 4;

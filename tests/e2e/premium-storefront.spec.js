@@ -4,6 +4,68 @@ import { accountAction, signIn, test } from './store.js';
 const searchBox = page => page.getByRole('combobox', { name: 'Search groceries' });
 const favoritesLink = page => page.getByRole('link', { name: 'Favorites', exact: true });
 
+test('editing a search keeps the sticky input and catalog viewport stable', async ({ page, store }) => {
+    store.products = Array.from({ length: 16 }, (_, index) => ({
+        ...store.products[0],
+        productId: index + 1,
+        name: index % 2 ? 'Gala Apples' : 'Gala Apple Juice',
+    }));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#market?q=Gala');
+    await expect(page.locator('.product')).toHaveCount(16);
+    const search = searchBox(page);
+    await expect(search).toHaveValue('Gala');
+    await search.click();
+    await search.press('End');
+    await page.evaluate(() => document.scrollingElement.scrollTo({ top: 820, behavior: 'instant' }));
+
+    const position = () =>
+        page.evaluate(async () => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return {
+                rootTop: document.scrollingElement.scrollTop,
+                inputTop: document.querySelector('#search input').getBoundingClientRect().top,
+                marketTop: document.getElementById('market').getBoundingClientRect().top,
+            };
+        });
+    const initial = await position();
+    expect(initial.rootTop).toBeGreaterThan(240);
+
+    const suggestions = page.getByRole('listbox', { name: 'Product suggestions' });
+    for (const key of ' Apples') {
+        await page.keyboard.type(key);
+        expect(await position()).toEqual(initial);
+    }
+    await expect(suggestions.getByRole('option')).toHaveCount(6);
+    await page.keyboard.type('z');
+    await expect(suggestions).toBeHidden();
+    expect(await position()).toEqual(initial);
+    await search.press('ControlOrMeta+A');
+    await search.press('Backspace');
+    await expect(search).toBeFocused();
+    await expect(page).toHaveURL(/#market\?q=Gala$/);
+    expect(await position()).toEqual(initial);
+
+    await search.fill('Gala Apples');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/#market\?q=Gala\+Apples$/);
+    await expect(page.locator('.product')).toHaveCount(8);
+    await expect(page.locator('#market')).toBeFocused();
+    await expect
+        .poll(async () => {
+            const { marketTop } = await position();
+            const headerBottom = await page
+                .locator('#header-user')
+                .evaluate(header => header.getBoundingClientRect().bottom);
+            return Math.abs(marketTop - headerBottom);
+        })
+        .toBeLessThan(1);
+    await page.reload();
+    await expect(search).toHaveValue('Gala Apples');
+    await expect(page.locator('.product')).toHaveCount(8);
+});
+
 test('search suggestions use catalog data and support Arrow Down, Enter and Escape', async ({
     page,
     store,
