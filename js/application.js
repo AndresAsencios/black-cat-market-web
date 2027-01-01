@@ -533,10 +533,7 @@ document.addEventListener('submit', event => {
     }
 });
 document.addEventListener('input', event => {
-    if (event.target.matches('#search input')) {
-        if (!event.target.value && productService.term) navigate('#market', true);
-        else suggestProducts(event.target);
-    }
+    if (event.target.matches('#search input')) suggestProducts(event.target);
     if (event.target.matches('#filter-panel input')) applyFilters(event.target);
 });
 
